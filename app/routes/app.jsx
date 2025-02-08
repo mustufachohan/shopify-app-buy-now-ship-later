@@ -4,7 +4,6 @@ import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
-import { PrismaClient } from "@prisma/client";
 import prisma from "../db.server";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
@@ -48,47 +47,47 @@ export const loader = async ({ request }) => {
 
         serviceID = existingService?.node?.id;
 
-        if (serviceID) {
-          await admin.graphql(
-            `#graphql
-            mutation{
-              carrierServiceDelete(id:"${serviceID}"){
-                deletedId
-              }
-            }`
-          )
-        }
+      }
+      if (serviceID) {
+        await admin.graphql(
+          `#graphql
+          mutation{
+            carrierServiceDelete(id:"${serviceID}"){
+              deletedId
+            }
+          }`
+        )
+      }
 
-        if (!serviceID || previousRedirectURL !== currentRedirectURL) {
-          const createCarrierServiceQuery = await admin.graphql(`
-            mutation {
-              carrierServiceCreate(input: {
-                name: "Buy now pay later",
-                callbackUrl: "${currentRedirectURL}",
-                supportsServiceDiscovery: false,
-                active: true
-              }) {
-                carrierService {
-                  id
-                }
-                userErrors {
-                  field
-                  message
-                }
+      if (!serviceID || previousRedirectURL !== currentRedirectURL) {
+        const createCarrierServiceQuery = await admin.graphql(`
+          mutation {
+            carrierServiceCreate(input: {
+              name: "Buy now pay later",
+              callbackUrl: "${currentRedirectURL}",
+              supportsServiceDiscovery: false,
+              active: true
+            }) {
+              carrierService {
+                id
+              }
+              userErrors {
+                field
+                message
               }
             }
-          `);
-
-          const response = await createCarrierServiceQuery.json()
-          console.log({ response });
-          const createCarrierService = response?.data?.carrierServiceCreate;
-          if (createCarrierService?.userErrors?.length > 0) {
-            throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);
           }
+        `);
 
-          serviceID = createCarrierService?.carrierService?.id;
-          if (!serviceID) throw new Error("Failed to retrieve newly created carrier service ID");
+        const response = await createCarrierServiceQuery.json()
+        console.log({ response });
+        const createCarrierService = response?.data?.carrierServiceCreate;
+        if (createCarrierService?.userErrors?.length > 0) {
+          throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);
         }
+
+        serviceID = createCarrierService?.carrierService?.id;
+        if (!serviceID) throw new Error("Failed to retrieve newly created carrier service ID");
       }
 
       await prisma.session.update({

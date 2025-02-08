@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://herein-colorado-feel-laura.trycloudflare.com"
+application_url = "https://equivalent-boundaries-automatically-birth.trycloudflare.com"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
@@ -19,13 +19,13 @@ api_version = "2025-01"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,read_products,read_orders,write_orders,write_themes,write_shipping"
+scopes = "write_products,read_products,read_orders,write_orders,write_themes,write_shipping,read_fulfillments,write_fulfillments,read_assigned_fulfillment_orders"
 
 [auth]
 redirect_urls = [
-  "https://herein-colorado-feel-laura.trycloudflare.com/auth/callback",
-  "https://herein-colorado-feel-laura.trycloudflare.com/auth/shopify/callback",
-  "https://herein-colorado-feel-laura.trycloudflare.com/api/auth/callback"
+  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/auth/callback",
+  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/auth/shopify/callback",
+  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]
