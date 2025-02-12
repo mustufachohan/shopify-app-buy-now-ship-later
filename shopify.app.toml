@@ -1,37 +1,37 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://equivalent-boundaries-automatically-birth.trycloudflare.com"
-embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
+application_url = "https://antarctica-mls-second-useful.trycloudflare.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "test-store-0065.myshopify.com"
+include_config_on_deploy = true
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_products,write_fulfillments,write_orders,write_products,write_shipping,write_themes"
+
+[auth]
+redirect_urls = [
+  "https://antarctica-mls-second-useful.trycloudflare.com/auth/callback",
+  "https://antarctica-mls-second-useful.trycloudflare.com/auth/shopify/callback",
+  "https://antarctica-mls-second-useful.trycloudflare.com/api/auth/callback"
+]
 
 [webhooks]
 api_version = "2025-01"
 
   [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
-
-  [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
-[access_scopes]
-# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,read_products,read_orders,write_orders,write_themes,write_shipping,read_fulfillments,write_fulfillments,read_assigned_fulfillment_orders"
-
-[auth]
-redirect_urls = [
-  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/auth/callback",
-  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/auth/shopify/callback",
-  "https://equivalent-boundaries-automatically-birth.trycloudflare.com/api/auth/callback"
-]
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
 
 [pos]
 embedded = false
-
-[build]
-include_config_on_deploy = true
-dev_store_url = "test-store-0065.myshopify.com"
-automatically_update_urls_on_dev = true
