@@ -80,7 +80,7 @@ export const loader = async ({ request }) => {
         `);
 
         const response = await createCarrierServiceQuery.json()
-        console.log({ response });
+        // console.log({ response });
         const createCarrierService = response?.data?.carrierServiceCreate;
         if (createCarrierService?.userErrors?.length > 0) {
           throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);

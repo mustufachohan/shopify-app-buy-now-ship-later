@@ -8,14 +8,16 @@ const logToFile = (message) => {
   fs.appendFileSync(logFilePath, logMessage, "utf8");
 };
 
-export const action = async ({ request }) => {
+export  const action = async ({ request }) => {
   try {
     const { topic, session, admin, payload } = await authenticate.webhook(request);
     if (!admin || topic !== "ORDERS_CREATE") {
       return new Response("Unauthorized or invalid webhook topic", { status: 401 });
     }
 
+
     logToFile(`Webhook received: ${topic}, Order ID: ${payload.id}`);
+ console.log("this action is working");
 
     const orderID = payload?.admin_graphql_api_id;
     if (!orderID) {
@@ -45,7 +47,7 @@ export const action = async ({ request }) => {
     // If delivery method is "Buy Now Pay Later", update order tag
     if (deliveryMethod === "Buy Now Pay Later") {
       const tagResponse = await admin.graphql(
-        `#graphql
+        `#
         mutation addOrderTag($id: ID!, $tags: [String!]!) {
           orderTagsAdd(id: $id, tags: $tags) {
             order {
