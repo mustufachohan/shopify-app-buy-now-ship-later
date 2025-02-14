@@ -3,7 +3,7 @@
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
-application_url = "https://commitments-boots-conducting-commercial.trycloudflare.com"
+application_url = "https://cornwall-footage-nightlife-indian.trycloudflare.com"
 embedded = true
 
 [build]
@@ -13,13 +13,13 @@ include_config_on_deploy = true
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_products,write_fulfillments,write_orders,write_products,write_shipping,write_themes"
+scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_products,write_fulfillments,write_orders,write_products,write_shipping,write_themes,read_customers,write_customers"
 
 [auth]
 redirect_urls = [
-  "https://commitments-boots-conducting-commercial.trycloudflare.com/auth/callback",
-  "https://commitments-boots-conducting-commercial.trycloudflare.com/auth/shopify/callback",
-  "https://commitments-boots-conducting-commercial.trycloudflare.com/api/auth/callback"
+  "https://cornwall-footage-nightlife-indian.trycloudflare.com/auth/callback",
+  "https://cornwall-footage-nightlife-indian.trycloudflare.com/auth/shopify/callback",
+  "https://cornwall-footage-nightlife-indian.trycloudflare.com/api/auth/callback"
 ]
 
 [webhooks]

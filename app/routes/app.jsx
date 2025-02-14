@@ -17,14 +17,13 @@ export const loader = async ({ request }) => {
     const appUrl = process.env.SHOPIFY_APP_URL || "";
     const currentRedirectURL = `${appUrl}/api/shippingProfiles`;
 
-    // Get session data from DB
+
     const sessionData = await prisma.session.findFirst({ where: { shop } });
     if (!sessionData) throw new Error(`Session data not found for shop: ${shop}`);
 
     const previousRedirectURL = sessionData.RedirectUrl;
     let serviceID = sessionData.carrierServiceId;
 
-    // Only proceed if redirect URL has changed
     if (previousRedirectURL !== currentRedirectURL) {
 
       if (!serviceID) {
@@ -99,7 +98,7 @@ export const loader = async ({ request }) => {
     return { apiKey: process.env.SHOPIFY_API_KEY || "" };
 
   } catch (error) {
-    console.error("Loader Error:", error.message);
+    console.error("Loader Error:", error);
     return { error: error.message };
   }
 };
@@ -120,7 +119,7 @@ export default function App() {
   );
 }
 
-// Shopify needs Remix to catch some thrown responses, so that their headers are included in the response.
+
 export function ErrorBoundary() {
   return boundary.error(useRouteError());
 }

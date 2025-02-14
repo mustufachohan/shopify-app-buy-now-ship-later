@@ -2,74 +2,124 @@ import { authenticate } from "../shopify.server";
 import fs from "fs";
 import path from "path";
 
-const logToFile = (message) => {
-  const logFilePath = path.resolve("./app/routes/logs/webhook.log");
-  const logMessage = `${new Date().toISOString()} - ${message}\n`;
-  fs.appendFileSync(logFilePath, logMessage, "utf8");
-};
+export const action = async ({ request }) => {
 
-export  const action = async ({ request }) => {
   try {
     const { topic, session, admin, payload } = await authenticate.webhook(request);
     if (!admin || topic !== "ORDERS_CREATE") {
       return new Response("Unauthorized or invalid webhook topic", { status: 401 });
     }
+ const orderID = payload?.admin_graphql_api_id;
 
+const customerId  = payload?.customer?.admin_graphql_api_id
+const customerEmail  = payload?.customer?.email
+console.log(customerId,"customer ID" , "Customer Email",customerEmail);
 
-    logToFile(`Webhook received: ${topic}, Order ID: ${payload.id}`);
- console.log("this action is working");
-
-    const orderID = payload?.admin_graphql_api_id;
     if (!orderID) {
-      logToFile("No order ID found in payload");
+
       return new Response("Invalid order payload", { status: 400 });
     }
 
-    // Run GraphQL query to get delivery method
     const response = await admin.graphql(
       `#graphql
       query getOrder($id: ID!) {
         order(id: $id) {
           id
           displayFulfillmentStatus
-          deliveryMethod
+          name
+          customer {
+            id
+            displayName
+            email
+            validEmailAddress
+          }
+          shippingLines(first: 10) {
+            edges {
+              node {
+                originalPriceSet {
+                  presentmentMoney {
+                    amount
+                  }
+                }
+              }
+            }
+          }
         }
       }`,
       { variables: { id: orderID } }
     );
 
-    const data = await response.json();
-    const deliveryMethod = data?.data?.order?.deliveryMethod || "";
+        const data = await response.json();
+        console.log(data , "data");
 
-    logToFile(`Order ${orderID} delivery method: ${deliveryMethod}`);
-    console.log(`Order ${orderID} delivery method: ${deliveryMethod}`)
+        const deliveryMethod = data.data.order.shippingLines.edges[0].node.originalPriceSet.presentmentMoney?.amount || "";
+       const customer  =  data?.data?.order?.customer
 
-    // If delivery method is "Buy Now Pay Later", update order tag
-    if (deliveryMethod === "Buy Now Pay Later") {
-      const tagResponse = await admin.graphql(
-        `#
-        mutation addOrderTag($id: ID!, $tags: [String!]!) {
-          orderTagsAdd(id: $id, tags: $tags) {
-            order {
-              id
-              tags
+
+console.log(customer?.id , "customer");
+
+
+
+        if (deliveryMethod === "0.0") {
+          const tagResponse = await admin.graphql(
+            `#graphql
+            mutation AddOrderTag($id: ID!, $tags: [String!]!) {
+              tagsAdd(id: $id, tags: $tags) {
+                node {
+                  id
+
+                }
+                userErrors {
+                  field
+                  message
+                }
+              }
+            }`,
+            { variables: { id: orderID, tags: ["Shipping Pending"] } }
+          );
+          const tagData = await tagResponse.json();
+          console.log(`Order ${orderID} tag update response: ${JSON.stringify(tagData?.data)}`);
+        }
+
+        const Initemail = await admin.graphql(
+          `#graphql
+          mutation CustomerSendAccountInviteEmail($customerId: ID!) {
+      customerSendAccountInviteEmail(customerId: $customerId)  {
+              customer {
+                id
+              }
+              userErrors {
+                field
+                message
+              }
             }
-            userErrors {
-              field
-              message
+          }`,
+          {
+            variables: {
+              customerId: customerId,
+
             }
           }
-        }`,
-        { variables: { id: orderID, tags: ["Shipping Pending"] } }
-      );
+        );
 
-      const tagData = await tagResponse.json();
-      logToFile(`Order ${orderID} tag update response: ${JSON.stringify(tagData)}`);
-    }
+        if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
+          const { userErrors } = Initemail.data.customerSendAccountInviteEmail;
+          if (userErrors && userErrors.length > 0) {
+            console.error("User Errors:", userErrors);
+          } else {
+            console.log("Mutation executed successfully");
+          }
+        } else {
+          const JSON = await Initemail.json()
+          console.error( JSON.data,"JSON Data" );
+
+        }
 
     return new Response("Webhook processed successfully", { status: 200 });
   } catch (error) {
-    logToFile(`Error processing webhook: ${error.message}`);
+  console.log(`Error processing webhook: ${error.message}`);
+
+
     return new Response("Internal Server Error", { status: 500 });
   }
 };
