@@ -9,98 +9,93 @@ import prisma from "../db.server";
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }) => {
-  try {
-    const { session, admin } = await authenticate.admin(request);
-    if (!session) throw new Error("Session not found");
+  // try {
+  //   const { session, admin } = await authenticate.admin(request);
+  //   if (!session) throw new Error("Session not found");
 
-    const { shop } = session;
-    const appUrl = process.env.SHOPIFY_APP_URL || "";
-    const currentRedirectURL = `${appUrl}/api/shippingProfiles`;
+  //   const { shop } = session;
+  //   const appUrl = process.env.SHOPIFY_APP_URL || "";
+  //   const currentRedirectURL = `${appUrl}/api/shippingProfiles`;
 
 
-    const sessionData = await prisma.session.findFirst({ where: { shop } });
-    if (!sessionData) throw new Error(`Session data not found for shop: ${shop}`);
+  //   const sessionData = await prisma.session.findFirst({ where: { shop } });
+  //   if (!sessionData) throw new Error(`Session data not found for shop: ${shop}`);
 
-    const previousRedirectURL = sessionData.RedirectUrl;
-    let serviceID = sessionData.carrierServiceId;
+  //   const previousRedirectURL = sessionData.RedirectUrl;
+  //   let serviceID = sessionData.carrierServiceId;
 
-    if (previousRedirectURL !== currentRedirectURL) {
+  //   if (previousRedirectURL !== currentRedirectURL) {
 
-      if (!serviceID) {
-        const carrierServices = await admin.graphql(`
-          query {
-            carrierServices(first: 10) {
-              edges {
-                node {
-                  id
-                  callbackUrl
-                  name
-                }
-              }
-            }
-          }
-        `);
+  //     if (!serviceID) {
+  //       const carrierServices = await admin.graphql(`
+  //         query {
+  //           carrierServices(first: 10) {
+  //             edges {
+  //               node {
+  //                 id
+  //                 callbackUrl
+  //                 name
+  //               }
+  //             }
+  //           }
+  //         }
+  //       `);
 
-        const carrierList = carrierServices?.data?.carrierServices?.edges || [];
-        const existingService = carrierList.find(srvc => srvc.node.name.includes("Buy now pay later"));
+  //       const carrierList = carrierServices?.data?.carrierServices?.edges || [];
+  //       const existingService = carrierList.find(srvc => srvc.node.name.includes("Buy now pay later"));
 
-        serviceID = existingService?.node?.id;
+  //       serviceID = existingService?.node?.id;
 
-      }
-      if (serviceID) {
-        await admin.graphql(
-          `#graphql
-          mutation{
-            carrierServiceDelete(id:"${serviceID}"){
-              deletedId
-            }
-          }`
-        )
-      }
+  //     }
+  //     if (serviceID) {
+  //       await admin.graphql(
+  //         `#graphql
+  //         mutation{
+  //           carrierServiceDelete(id:"${serviceID}"){
+  //             deletedId
+  //           }
+  //         }`
+  //       )
+  //     }
 
-      if (!serviceID || previousRedirectURL !== currentRedirectURL) {
-        const createCarrierServiceQuery = await admin.graphql(`
-          mutation {
-            carrierServiceCreate(input: {
-              name: "Buy now pay later",
-              callbackUrl: "${currentRedirectURL}",
-              supportsServiceDiscovery: false,
-              active: true
-            }) {
-              carrierService {
-                id
-              }
-              userErrors {
-                field
-                message
-              }
-            }
-          }
-        `);
+  //     if (!serviceID || previousRedirectURL !== currentRedirectURL) {
+  //       const createCarrierServiceQuery = await admin.graphql(`
+  //         mutation {
+  //           carrierServiceCreate(input: {
+  //             name: "Buy now pay later",
+  //             callbackUrl: "${currentRedirectURL}",
+  //             supportsServiceDiscovery: false,
+  //             active: true
+  //           }) {
+  //             carrierService {
+  //               id
+  //             }
+  //             userErrors {
+  //               field
+  //               message
+  //             }
+  //           }
+  //         }
+  //       `);
 
-        const response = await createCarrierServiceQuery.json()
-        // console.log({ response });
-        const createCarrierService = response?.data?.carrierServiceCreate;
-        if (createCarrierService?.userErrors?.length > 0) {
-          throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);
-        }
+  //       const response = await createCarrierServiceQuery.json()
+  //       // console.log({ response });
+  //       const createCarrierService = response?.data?.carrierServiceCreate;
+  //       if (createCarrierService?.userErrors?.length > 0) {
+  //         throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);
+  //       }
 
-        serviceID = createCarrierService?.carrierService?.id;
-        if (!serviceID) throw new Error("Failed to retrieve newly created carrier service ID");
-      }
+  //       serviceID = createCarrierService?.carrierService?.id;
+  //       if (!serviceID) throw new Error("Failed to retrieve newly created carrier service ID");
+  //     }
 
-      await prisma.session.update({
-        where: { id: sessionData.id },
-        data: { RedirectUrl: currentRedirectURL, carrierServiceId: serviceID }
-      });
-    }
+  //     await prisma.session.update({
+  //       where: { id: sessionData.id },
+  //       data: { RedirectUrl: currentRedirectURL, carrierServiceId: serviceID }
+  //     });
+  //   }
 
     return { apiKey: process.env.SHOPIFY_API_KEY || "" };
-
-  } catch (error) {
-    console.error("Loader Error:", error);
-    return { error: error.message };
-  }
 };
 
 
