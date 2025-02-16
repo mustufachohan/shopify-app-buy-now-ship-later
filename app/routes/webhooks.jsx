@@ -9,11 +9,12 @@ export const action = async ({ request }) => {
     }
     const orderID = payload?.admin_graphql_api_id;
 
+
     const customerId = payload?.customer?.admin_graphql_api_id
     const onlyCustomerId = payload?.customer?.id
     const customerEmail = payload?.customer?.email
     console.log(customerId, "customer ID", "Customer Email", customerEmail);
-    console.log(payload, "payload data");
+
 
     if (!orderID) {
 
@@ -50,7 +51,7 @@ export const action = async ({ request }) => {
     );
 
     const data = await response.json();
-    console.log(data, "data");
+
 
     const deliveryMethod = data.data.order.shippingLines.edges[0].node.originalPriceSet.presentmentMoney?.amount || "";
     const customer = data?.data?.order?.customer
@@ -73,7 +74,7 @@ export const action = async ({ request }) => {
 
 
 
-  
+
 
     if (deliveryMethod === "0.0") {
       const tagResponse = await admin.graphql(
