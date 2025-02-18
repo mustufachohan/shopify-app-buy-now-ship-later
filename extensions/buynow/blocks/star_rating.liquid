@@ -1,29 +1,34 @@
 <script>
   const url = new URL(window.location.href);
   const variantId = url?.searchParams.get('variantId');
-let formData = {
-    items: [{
-      id: String(variantId) ,
-      quantity: 1
-    }]
-  };
-  console.log(formData , "FormData")
 
-   fetch(`cart/add.js`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(formData)
-  })
-  .then(response => response.json())
-  .then(data => {
-    console.log('Success:', data);
+  if (variantId) {
+    let formData = {
+      items: [{
+        id: String(variantId),
+        quantity: 1,
+        properties: {
+          OrderStatus: "orderDone"
+        }
+      }]
+    };
 
-  })
-  .catch((error) => {
-    console.error('Error:', error);
-  });
+    fetch(`cart/add.js`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+    })
+    .catch((error) => {
+      console.error('Error:', error);
+    });
+    window.location.replace('/checkout');
+  }
+
 </script>
 
 
