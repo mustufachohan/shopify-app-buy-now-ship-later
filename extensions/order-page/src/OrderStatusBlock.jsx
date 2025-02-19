@@ -15,6 +15,7 @@ function PromotionBanner() {
   const { i18n } = useApi();
 
   return (
+    <>
     <Banner>
     <BlockStack>
       <TextBlock>
@@ -23,5 +24,19 @@ function PromotionBanner() {
       </TextBlock>
     </BlockStack>
   </Banner>
+     <Page
+        title={`Orders Count: ${ordersCount}`}
+        subtitle="Confirmed Orders"
+        secondaryAction={<Button accessibilityLabel="Button" onPress={() => {}} />}
+        primaryActionLabel="Manage"
+        primaryAction={
+          <>
+            <Button onPress={() => {}}>SHIP NOW</Button>
+          </>
+        }
+        >
+        Content
+      </Page>
+        </>
   );
 }

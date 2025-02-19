@@ -1,27 +1,28 @@
+import React, { useEffect, useState } from 'react';
 import {
-  BlockStack,
+  Page,
+  Button,
   reactExtension,
-  TextBlock,
-  Banner,
-  useApi
-} from "@shopify/ui-extensions-react/customer-account";
+} from '@shopify/ui-extensions-react/customer-account';
+import { useShop } from '@shopify/ui-extensions-react/customer-account';
+export default reactExtension('customer-account.order-index.block.render', () => <App />);
 
-export default reactExtension(
-  "customer-account.order-index.block.render",
-  () => <TopBAnner />
-);
+function App() {
 
-function TopBAnner() {
-  const { i18n } = useApi();
 
   return (
-    <Banner>
-      <BlockStack>
-        <TextBlock  >
-
-          helloss
-        </TextBlock>
-      </BlockStack>
-    </Banner>
+    <Page
+      title={`Orders`}
+      subtitle="Confirmed Orders"
+      secondaryAction={<Button accessibilityLabel="Button" onPress={() => {}} />}
+      primaryActionLabel="Manage"
+      primaryAction={
+        <>
+          <Button onPress={() => {}}>SHIP NOW</Button>
+        </>
+      }
+    >
+      Content
+    </Page>
   );
 }

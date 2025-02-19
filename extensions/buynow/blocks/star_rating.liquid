@@ -21,12 +21,12 @@
       body: JSON.stringify(formData)
     })
     .then(response => response.json())
-    .then(data => {
+    .then(data => { 
+      window.location.replace('/checkout');
     })
     .catch((error) => {
       console.error('Error:', error);
     });
-    window.location.replace('/checkout');
   }
 
 </script>

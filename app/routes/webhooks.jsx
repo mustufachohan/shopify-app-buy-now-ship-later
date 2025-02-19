@@ -12,153 +12,270 @@ export const action = async ({ request }) => {
     const orderID = payload?.admin_graphql_api_id;
     const orderNote = payload
    const shippingType = payload?.shipping_lines[0]?.code
- const orderStatus = orderNote?.line_items[0]?.properties[0]?.name
+
+
+  const productId = payload?.line_items[0]?.product_id
+   var orderStatus = orderNote?.line_items[0]?.properties[0]?.name
+
+
 
     const customerId = payload?.customer?.admin_graphql_api_id
     const onlyCustomerId = payload?.customer?.id
     const customerEmail = payload?.customer?.email
-    console.log(customerId, "customer ID", "Customer Email", customerEmail);
- if(orderStatus){
-  async function addTagsToOrders(customerId, tags) {
 
-    const ordersQuery = `
-      query {
-      orders(first: 250, query: "customer_id:${customerId} AND tag:\\"Shipping Pending\\"") {
-        edges {
-          node {
-            id
-            name
+
+    if (orderStatus  !== undefined ) {
+      async function addTagsToOrders(customerIds, tags ) {
+        const ordersQuery = `
+        query {
+          orders(first: 250, query: "customer_id:${customerIds} AND tag:\\"Shipping Pending\\"") {
+            edges {
+              node {
+                id
+                name
+              }
+            }
           }
         }
-      }
-    }
-    `;
+      `;;
 
-    const ordersResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        const ordersResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Shopify-Access-Token': accessToken,
+          },
+          body: JSON.stringify({ query: ordersQuery }),
+        });
+
+        if (!ordersResponse.ok) throw new Error(`Failed to fetch orders: ${ordersResponse.statusText}`);
+
+        const ordersData = await ordersResponse.json();
+        const orders = ordersData?.data || [];
+       const allORders = orders?.orders?.edges || []
+     const addTagsMutation = `mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }`;
+     const removeTagsMutation = `
+     mutation RemoveTagsFromOrder($id: ID!, $tags: [String!]!) {
+       tagsRemove(id: $id, tags: $tags) {
+         node {
+           id
+         }
+         userErrors {
+           message
+         }
+       }
+     }
+   `;
+   for (const order of allORders) {
+
+
+    const orderId = order?.node?.id;
+
+
+    const addResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': accessToken ,
+        'X-Shopify-Access-Token': accessToken,
       },
-      body: JSON.stringify({
-        query: ordersQuery,
-
-      }),
+      body: JSON.stringify({ query: addTagsMutation, variables: { id: orderId, tags } }),
     });
 
-    const ordersData = await ordersResponse.json();
-    const orders = ordersData.data.customer.orders.edges;
-
-console.log(orders , "orders");
+    const addJsonResponse = await addResponse.json();
 
 
-    const addTagsMutation = `
-      mutation AddTagsToOrder($id: ID!, $tags: [String!]!) {
-        tagsAdd(id: $id, tags: $tags) {
-          node {
-            id
-          }
+
+    const removeResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Shopify-Access-Token': accessToken,
+      },
+      body: JSON.stringify({ query: removeTagsMutation, variables: { id: orderId, tags: ["Shipping Pending"] } }),
+    });
+
+    const removeJsonResponse = await removeResponse.json();
+    console.log(removeJsonResponse, "remove response");
+
+    if (removeJsonResponse.errors) throw new Error(removeJsonResponse.errors);
+  }
+
+
+
+      }
+
+
+      await addTagsToOrders(onlyCustomerId, ['shipping done' ] );
+
+      const gid = `gid://shopify/Product/${productId}`;
+      const mutation = `
+      mutation DeleteProduct($id: ID!) {
+        productDelete(input: { id: $id }) {
+          deletedProductId
           userErrors {
+            field
             message
           }
         }
       }
     `;
-
-    for (const order of orders) {
-      const orderId = order.node.id;
-console.log(orderId , "orderid");
-
- const response =     await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-        method: 'POST',
+    const variables = { id: gid };
+    try {
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'X-Shopify-Access-Token': accessToken,
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
         },
-        body: JSON.stringify({
-          query: addTagsMutation,
-          variables: { id: orderId, tags },
-        }),
-
+        body: JSON.stringify({  query: mutation, variables }),
       });
-    console.log(response , "response Reibvedc");
+
+      const data = await response.json();
+      var DeleteProduct = data?.data?.productDelete
+
+
+
+
+
+    } catch (err) {
+      console.log(err, "error");
+    }
+
+
+      orderStatus = null
 
     }
-  }
+    else{
+      if (!orderID) {
+
+        return new Response("Invalid order payload", { status: 400 });
+      }
+
+      const response = await admin.graphql(
+        `#graphql
+        query getOrder($id: ID!) {
+          order(id: $id) {
+            id
+            displayFulfillmentStatus
+            name
+            customer {
+              id
+              displayName
+              email
+              validEmailAddress
+            }
+            shippingLines(first: 10) {
+              edges {
+                node {
+                  title
+                  originalPriceSet {
+                    presentmentMoney {
+                      amount
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }`,
+        { variables: { id: orderID } }
+      );
+
+      const data = await response.json();
+
+
+      const deliveryMethod = data.data.order.shippingLines.edges[0].node.originalPriceSet.presentmentMoney?.amount || "";
+      const customer = data?.data?.order?.customer
 
 
 
-  addTagsToOrders(customerId, ['shipping done']);
- }else{
+      // getting shoopName
+      // const SHopName = await admin.graphquery { orders(first: 250, query: \"customer_id:${customerId} AND tag:\\"Shipping Pending\\"\") { edges { node { id name } } } }ql(
+      //   `#graphql
+      //   query GetShopName {
+      //     shop {
+      //       name
+      //     }
+      //   }`
+      // );
 
-   if (!orderID) {
+      // const Shop = await SHopName.json();
+      // const shopName = Shop?.data?.shop?.name;
+ if (shippingType === "Buy now Ship Later") {
+        const tagResponse = await admin.graphql(
+          `#graphql
+              mutation AddOrderTag($id: ID!, $tags: [String!]!) {
+                tagsAdd(id: $id, tags: $tags) {
+                  node {
+                    id
 
-     return new Response("Invalid order payload", { status: 400 });
-   }
+                  }
+                  userErrors {
+                    field
+                    message
+                  }
+                }
+              }`,
+          { variables: { id: orderID, tags: ["Shipping Pending"] } }
+        );
+        const tagData = await tagResponse.json();
 
-   const response = await admin.graphql(
-     `#graphql
-     query getOrder($id: ID!) {
-       order(id: $id) {
-         id
-         displayFulfillmentStatus
-         name
-         customer {
-           id
-           displayName
-           email
-           validEmailAddress
-         }
-         shippingLines(first: 10) {
-           edges {
-             node {
-               originalPriceSet {
-                 presentmentMoney {
-                   amount
-                 }
-               }
-             }
-           }
-         }
-       }
-     }`,
-     { variables: { id: orderID } }
-   );
-
-   const data = await response.json();
+      }
 
 
-   const deliveryMethod = data.data.order.shippingLines.edges[0].node.originalPriceSet.presentmentMoney?.amount || "";
-   const customer = data?.data?.order?.customer
+      const orders = await admin.graphql(
+        `#graphql
+            query GetOrders {
+              orders(first: 250,  query: "customer_id:${onlyCustomerId} tag:\\"Shipping Pending\\"") {
+                edges {
+                  node {
+                    id
+                    name
+                  }
+                }
+              }
+            }`,
+
+      );
+
+      const ORderWithTage = await orders?.json();
+      const orderLenght = ORderWithTage?.data?.orders?.edges?.length
 
 
+      if(shippingType === "Buy now Ship Later"){
+     if(!orderStatus){
+      const shopEmailQuery = `
+      query GetShopEmail {
+        shop {
+          email
+        }
+      }
+    `;
+    try{
 
-   // getting shoopName
-   // const SHopName = await admin.graphql(
-   //   `#graphql
-   //   query GetShopName {
-   //     shop {
-   //       name
-   //     }
-   //   }`
-   // );
+      const shopEMail = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: shopEmailQuery   }),
+      });
+      const data = await shopEMail.json()
+  var emails =  data?.data?.shop?.email
 
-   // const Shop = await SHopName.json();
-   // const shopName = Shop?.data?.shop?.name;
+    }catch(err){
+      console.log(err ,"err");
+
+    }
 
 
-
-
-
-
-   if (deliveryMethod === "0.0") {
-     const tagResponse = await admin.graphql(
+     const Initemail = await admin.graphql(
        `#graphql
-           mutation AddOrderTag($id: ID!, $tags: [String!]!) {
-             tagsAdd(id: $id, tags: $tags) {
-               node {
+           mutation CustomerSendAccountInviteEmail($customerId: ID!, $email: EmailInput!) {
+             customerSendAccountInviteEmail(customerId: $customerId, email: $email) {
+               customer {
                  id
-
                }
                userErrors {
                  field
@@ -166,162 +283,110 @@ console.log(orderId , "orderid");
                }
              }
            }`,
-       { variables: { id: orderID, tags: ["Shipping Pending"] } }
-     );
-     const tagData = await tagResponse.json();
-     console.log(`Order ${orderID} tag update response: ${JSON.stringify(tagData?.data)}`);
-   }
-
-
-   const orders = await admin.graphql(
-     `#graphql
-         query GetOrders {
-           orders(first: 250,  query: "customer_id:${onlyCustomerId} tag:\\"Shipping Pending\\"") {
-             edges {
-               node {
-                 id
-                 name
-               }
-             }
-           }
-         }`,
-
-   );
-
-   const ORderWithTage = await orders?.json();
-   const orderLenght = ORderWithTage?.data?.orders?.edges?.length
-   console.log(orderLenght, "orderLegth");
-
-   if(shippingType === "Buy now Ship Later"){
-  if(!orderStatus){
-
-  const Initemail = await admin.graphql(
-    `#graphql
-        mutation CustomerSendAccountInviteEmail($customerId: ID!, $email: EmailInput!) {
-          customerSendAccountInviteEmail(customerId: $customerId, email: $email) {
-            customer {
-              id
-            }
-            userErrors {
-              field
-              message
-            }
-          }
-        }`,
-    {
-      variables: {
-        customerId: customerId,
-        email: {
-          to: customerEmail,
-          from: "Your Store <developers@qfnetwork.org>",
-          subject: "Welcome to Our Store",
-          customMessage: `<!DOCTYPE html>
-  <html>
-  <head>
+       {
+         variables: {
+           customerId: customerId,
+           email: {
+             to: customerEmail,
+             from: "Your Store <developers@qfnetwork.org>",
+             subject: "Welcome to Our Store",
+             customMessage: `<!DOCTYPE html>
+<html>
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pending Shipping Orders</title>
   <style>
-  body {
-    font-family: Arial, sans-serif;
-    background-color: #f4f4f4;
-    margin: 0;
-    padding: 0;
-  }
-  .container {
-    max-width: 600px;
-    margin: 20px auto;
-    background: #ffffff;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-    text-align: center;
-  }
-  h2 {
-    color: #333;
-  }
-  p {
-    font-size: 16px;
-    color: #555;
-  }
-    .im{
-    display: none;
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 0;
+      color: #333;
     }
-  .btn {
-  display: inline-block;
-  padding: 12px 24px;
-  font-size: 16px;
-  color: white;
-  background-color: #007bff;
-  text-decoration: none;
-  border-radius: 8px;
-  margin-top: 20px;
-  font-weight: bold;
-  transition: all 0.3s ease-in-out;
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
-  border: none;
-  cursor: pointer;
-  }
-
-  .btn:hover {
-  background-color: #0056b3;
-  box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.2);
-  transform: translateY(-2px);
-  }
-
-  .btn:active {
-  background-color: #004494;
-  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.15);
-  transform: translateY(0);
-  }
-  tbody{
-  display:none;
-  }
-  .footer {
-    margin-top: 20px;
-    font-size: 14px;
-    color: #888;
-  }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+    h2 {
+      color: #222;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    p {
+      font-size: 16px;
+      color: #555;
+      line-height: 1.6;
+    }
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      font-size: 16px;
+      color: #fff;
+      background-color: #0077cc;
+      text-decoration: none;
+      border-radius: 5px;
+      margin-top: 20px;
+      transition: background-color 0.3s ease, transform 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    .btn:hover {
+      background-color: #005fa3;
+      transform: translateY(-2px);
+    }
+    .footer {
+      margin-top: 30px;
+      font-size: 14px;
+      color: #888;
+    }
   </style>
-  </head>
-  <body>
+</head>
+<body>
 
-  <div class="">
-  <h2>From store,</h2>
-  <p>You currently have <strong>${orderLenght}</strong> shipping orders pending.</p>
+<div class="container">
+  <h2>Shipping Orders Pending</h2>
+  <p>There are <strong>${orderLenght + 1}</strong> shipping orders pending for processing.</p>
 
-  <a href="${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}" style="display: inline-block; padding: 12px 24px; font-size: 16px; color: white; background-color: #007bff; text-decoration: none; border-radius: 8px; margin-top: 20px; font-weight: bold; transition: all 0.3s ease-in-out; box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); border: none; cursor: pointer;" onmouseover="this.style.backgroundColor='#0056b3'; this.style.boxShadow='0px 6px 12px rgba(0, 0, 0, 0.2)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.backgroundColor='#007bff'; this.style.boxShadow='0px 4px 6px rgba(0, 0, 0, 0.1)'; this.style.transform='translateY(0)';" onclick="this.style.backgroundColor='#004494'; this.style.boxShadow='0px 2px 6px rgba(0, 0, 0, 0.15)'; this.style.transform='translateY(0)';">SHIP NOW</a>
+  <a href="${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}" style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP NOW</a>
+
+  <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>.</p>
+</div>
+
+</body>
+</html>
+
+     `
+
+           }
+         }
+       }
+     );
+
+     if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
+       const { userErrors } = Initemail.data.customerSendAccountInviteEmail;
+       if (userErrors && userErrors.length > 0) {
+         console.error("User Errors:", userErrors);
+       } else {
+         console.log("Mutation executed successfully");
+       }
+     } else {
+       const JSON = await Initemail.json()
 
 
-  <p class="footer">If you have any questions, feel free to contact our support team.</p>
-  </div>
 
-  </body>
-  </html>
-  `
-
-        }
-      }
+     }
+     }
+     }
     }
-  );
 
-  if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
-    const { userErrors } = Initemail.data.customerSendAccountInviteEmail;
-    if (userErrors && userErrors.length > 0) {
-      console.error("User Errors:", userErrors);
-    } else {
-      console.log("Mutation executed successfully");
-    }
-  } else {
-    const JSON = await Initemail.json()
 
-    console.log(JSON, 'JDON data');
 
-  }
-  }
-  }
 
-}
 
 
     return new Response("Webhook processed successfully", { status: 200 });
