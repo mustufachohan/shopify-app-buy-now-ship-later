@@ -3,7 +3,7 @@
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
-application_url = "https://part-subsequently-ca-motion.trycloudflare.com"
+application_url = "https://chancellor-fog-illustrations-calculations.trycloudflare.com"
 embedded = true
 
 [build]
@@ -17,9 +17,9 @@ scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_pr
 
 [auth]
 redirect_urls = [
-  "https://part-subsequently-ca-motion.trycloudflare.com/auth/callback",
-  "https://part-subsequently-ca-motion.trycloudflare.com/auth/shopify/callback",
-  "https://part-subsequently-ca-motion.trycloudflare.com/api/auth/callback"
+  "https://chancellor-fog-illustrations-calculations.trycloudflare.com/auth/callback",
+  "https://chancellor-fog-illustrations-calculations.trycloudflare.com/auth/shopify/callback",
+  "https://chancellor-fog-illustrations-calculations.trycloudflare.com/api/auth/callback"
 ]
 
 [webhooks]
