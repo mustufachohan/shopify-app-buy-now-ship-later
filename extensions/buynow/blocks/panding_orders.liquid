@@ -1,0 +1,337 @@
+<script>
+  var shops = Shopify.shop;
+  var customerId = "{{ customer.id }}";
+
+
+
+
+</script>
+<div class="orders-header">
+  <h2>Your Orders</h2>
+
+
+  <select id="orderFilter" class="filter-dropdown">
+    <option value="all">All Orders</option>
+    <option value="Shipping Pending">Shipping Pending</option>
+    <option value="shipping done">Shipped Done</option>
+
+  </select>
+
+
+  <a href="#" class="ship-now-btn" id="shipNowLink">Ship Now</a>
+</div>
+
+<div class="orders-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Order id</th>
+        <th>Total Price</th>
+        <th>Created At</th>
+        <th>Shipping Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="orders-body"></tbody>
+  </table>
+</div>
+<style>
+
+  #orders-table {
+    width: 100%;
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #d9d9d9;
+  }
+  .filter-dropdown {
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+
+  .orders-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e1e3e5;
+  }
+
+  .orders-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #212b36;
+  }
+
+
+  .ship-now-btn {
+    background-color: #008060;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease-in-out;
+  }
+
+  .ship-now-btn:hover {
+    background-color: #005A40;
+  }
+
+
+  .orders-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+
+  thead {
+    background-color: #f6f6f7;
+    text-transform: uppercase;
+  }
+
+  th {
+    padding: 12px 15px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    color: #637381;
+  }
+
+
+  tbody tr {
+    border-bottom: 1px solid #e1e3e5;
+    transition: background 0.2s ease-in-out;
+  }
+
+  tbody tr:hover {
+    background-color: #f9fafb; /* Shopify hover effect */
+  }
+
+  td {
+    padding: 12px 15px;
+    font-size: 14px;
+    text-align: left;
+    color: #212b36;
+  }
+
+  /* Order Status Tags */
+  .order-tag {
+    display: inline-block;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    border-radius: 20px;
+    border: 1px solid transparent;
+  }
+
+  /* Different Order Statuses */
+  .order-tag[data-status="Shipping Pending"] {
+    background-color: #fff4e5;
+    color: #b55b00;
+    border-color: #b55b00;
+  }
+
+  .order-tag[data-status="Shipped Done"] {
+    background-color: #e6f4ea;
+    color: #1b5e20;
+    border-color: #1b5e20;
+  }
+
+  .order-tag[data-status="Cancelled"] {
+    background-color: #fdecea;
+    color: #d32f2f;
+    border-color: #d32f2f;
+  }
+
+  /* Mobile Optimization */
+  @media (max-width: 768px) {
+    .orders-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .ship-now-btn {
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    th, td {
+      padding: 10px;
+      font-size: 14px;
+    }
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    font-size: 16px;
+    color: #007bff;
+    font-weight: bold;
+  }
+  .nav-btn:hover svg {
+    transform: translateX(5px);
+    transition: 0.2s;
+  }
+
+</style>
+
+
+
+{% if customer %}
+  <script>
+    document.getElementById("shipNowLink").addEventListener("click", async function (event) {
+      event.preventDefault();
+      var shop = Shopify.shop;
+      var customerId = "{{ customer.id }}";
+      try {
+        const response = await fetch(`https://copies-accent-trusts-rogers.trycloudflare.com/api/shipNow/${customerId}/${shop}`, {
+          method: 'GET',
+        });
+        const jSONresPONSE = await response.json()
+  window.location.href = jSONresPONSE?.redirectTo
+      } catch(err){
+console.log(err , "err")
+      }
+
+    });
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      let ordersData = [];
+
+      async function fetchOrders() {
+        try {
+          const response = await fetch(`https://copies-accent-trusts-rogers.trycloudflare.com/api/orderpending/${customerId}/${shops}`, {
+            method: 'GET',
+          });
+
+          if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+          const data = await response.json();
+          console.log("Fetched Orders:", data);
+
+          ordersData = data?.data?.orders?.edges || [];
+          renderOrders(ordersData);
+        } catch (error) {
+          console.error('Error fetching orders:', error);
+        }
+      }
+
+      function renderOrders(filteredOrders) {
+        const ordersBody = document.getElementById('orders-body');
+        ordersBody.innerHTML = '';
+
+        if (filteredOrders.length) {
+          filteredOrders.forEach(order => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${order.node.name || 'N/A'}</td>
+              <td>${order.node.totalPriceSet?.shopMoney?.amount || 'N/A'} ${order.node.totalPriceSet?.presentmentMoney?.currencyCode || ''}</td>
+              <td>${order.node.createdAt ? new Date(order.node.createdAt).toLocaleDateString() : 'N/A'}</td>
+              <td><span class="order-tag" data-status="${order.node.tags[0]}">${order.node.tags[0] || 'N/A'}</span></td>
+              <td>
+                <a href="/account/orders" class="nav-btn">
+                  Order Page
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5l7 7-7 7"></path>
+                  </svg>
+                </a>
+              </td>
+            `;
+            ordersBody.appendChild(row);
+          });
+        } else {
+          ordersBody.innerHTML = `<tr><td colspan="5">No orders found.</td></tr>`;
+        }
+      }
+
+      // Filter Orders Based on Selected Tag
+      document.getElementById("orderFilter").addEventListener("change", function () {
+        const selectedFilter = this.value;
+        const filteredOrders = selectedFilter === "all"
+          ? ordersData
+          : ordersData.filter(order => order.node.tags[0] === selectedFilter);
+
+        renderOrders(filteredOrders);
+      });
+
+      fetchOrders();
+    });
+  </script>
+{% endif %}
+
+{% comment %}
+<style>
+  #orders-table {
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  #orders-table h2 {
+    text-align: center;
+    font-size: 24px;
+    margin-bottom: 15px;
+    color: #333;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 8px;
+  }
+
+  thead {
+    background-color: #0077cc;
+    color: white;
+    font-size: 18px;
+  }
+
+  th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+  }
+
+  tbody tr:hover {
+    background-color: #f1f1f1;
+  }
+
+  th {
+    text-transform: uppercase;
+  }
+</style> {% endcomment %}
+
+{% schema %}
+{
+  "name": "Orders Table",
+ "target":"section"
+}
+{% endschema %}

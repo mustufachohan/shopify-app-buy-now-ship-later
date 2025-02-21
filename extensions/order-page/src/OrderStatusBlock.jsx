@@ -14,6 +14,11 @@ export default reactExtension(
 function PromotionBanner() {
   const { i18n } = useApi();
 
+
+  if (loading) {
+    return <TextBlock>Loading...</TextBlock>;
+  }
+
   return (
     <>
     <Banner>

@@ -3,11 +3,12 @@ import prisma from "../db.server";
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
+  console.log();
 
 
   const session = await prisma.session.findFirst({ where: { shop } });
   const { accessToken } = session;
- 
+
   const query = `
     query {
       orders(first: 250, query: "customer_id:${customerId} AND tag:\\"Shipping Pending\\"") {
@@ -66,15 +67,15 @@ export const loader = async ({ request, params }) => {
     const data = await response.json();
     var productTage = data?.data?.products?.edges[0]?.node?.id
 
-    console.log(productTage , "productTage");
+    console.log(productTage, "productTage");
 
-} catch (err) {
+  } catch (err) {
     console.log(err, "error");
-   console.log(data , "errr");
+    console.log(data, "errr");
 
   }
-if(!productTage){
-const query2 = `
+  if (!productTage) {
+    const query2 = `
   mutation {
     productCreate(input: {
       title: "Shipping For ${orders} Orders ",
@@ -92,7 +93,7 @@ const query2 = `
     }
   }
   `;
-try {
+    try {
       const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
         method: "POST",
         headers: {
@@ -110,7 +111,7 @@ try {
 
     } catch (err) {
       console.log(err, "error");
-     console.log(data , "errr");
+      console.log(data, "errr");
 
     }
     const addVariantQuery = `
@@ -134,7 +135,7 @@ try {
       }
     }
   `;
- try {
+    try {
       const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
         method: "POST",
         headers: {
@@ -149,7 +150,7 @@ try {
       var id = PRice?.data?.productVariantsBulkCreate?.productVariants[0]?.id
 
 
-console.log(id , "VarientID");
+      console.log(id, "VarientID");
 
 
 
@@ -170,12 +171,12 @@ console.log(id , "VarientID");
     const variable = {
       id: id,
     };
-  const payloadMy =   {
+    const payloadMy = {
 
       query: getInvenroty,
       variables: variable
 
-  }
+    }
     try {
       const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
         method: "POST",
@@ -188,13 +189,13 @@ console.log(id , "VarientID");
 
       const data = await response.json();
       var inventoryId = data?.data?.productVariant?.inventoryItem?.id
-   console.log(inventoryId , "inventoryItemId");
+      console.log(inventoryId, "inventoryItemId");
 
     } catch (err) {
       console.log(err.data.message, "error");
 
     }
-  const getLocations = `
+    const getLocations = `
   query GetLocations {
     locations(first: 10) {
       edges {
@@ -206,26 +207,26 @@ console.log(id , "VarientID");
     }
   }
   `
-  try {
-    const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Shopify-Access-Token": accessToken,
-      },
-      body: JSON.stringify({ query: getLocations }),
-    });
+    try {
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: getLocations }),
+      });
 
-    const data = await response.json();
-    var locationID = data?.data?.locations?.edges[1]?.node?.id;
- console.log(locationID , "locationId");
+      const data = await response.json();
+      var locationID = data?.data?.locations?.edges[1]?.node?.id;
+      console.log(locationID, "locationId");
 
-  } catch (err) {
-    console.log(err.data.message, "error");
+    } catch (err) {
+      console.log(err.data.message, "error");
 
-  }
-// SetInventory
-  const setInventoryQuantity = `mutation SetInventoryQuantities($input: InventorySetQuantitiesInput!) {
+    }
+    // SetInventory
+    const setInventoryQuantity = `mutation SetInventoryQuantities($input: InventorySetQuantitiesInput!) {
     inventorySetQuantities(input: $input) {
       inventoryAdjustmentGroup {
         createdAt
@@ -245,45 +246,45 @@ console.log(id , "VarientID");
     }
   }`
 
-  const InventoryVariables = {
-    input: {
-      ignoreCompareQuantity: true,
-      name: "available",
-      reason: "restock",
-      quantities: [
-        {
-          inventoryItemId: inventoryId,
-          locationId: locationID,
-          quantity: 1
-        }
-      ]
+    const InventoryVariables = {
+      input: {
+        ignoreCompareQuantity: true,
+        name: "available",
+        reason: "restock",
+        quantities: [
+          {
+            inventoryItemId: inventoryId,
+            locationId: locationID,
+            quantity: 1
+          }
+        ]
+      }
+    };
+    try {
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: setInventoryQuantity, variables: InventoryVariables }),
+      });
+
+      var data = await response.json();
+
+
+
+      console.log(data?.data, "inventoryItemAdd");
+
+
+
+
+
+    } catch (err) {
+      console.log(err, "error");
+      console.log(data?.data?.userErros);
+
     }
-  };
-  try {
-    const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Shopify-Access-Token": accessToken,
-      },
-      body: JSON.stringify({ query: setInventoryQuantity , variables:InventoryVariables }),
-    });
-
-    var data = await response.json();
-
-
-
-  console.log(data?.data ,"inventoryItemAdd");
-
-
-
-
-
-  } catch (err) {
-    console.log(err, "error");
-    console.log(data?.data?.userErros);
-
-  }
 
 
     const publicationidQuerry = `query GetPublications {
@@ -306,102 +307,102 @@ console.log(id , "VarientID");
     }
   }
 }`
-try {
-  const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Shopify-Access-Token": accessToken,
-    },
-    body: JSON.stringify({ query: publicationidQuerry }),
-  });
+    try {
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: publicationidQuerry }),
+      });
 
-  const data = await response.json();
-  var publicationidPOS = data?.data?.publications?.edges[0]?.node?.id
+      const data = await response.json();
+      var publicationidPOS = data?.data?.publications?.edges[0]?.node?.id
 
-  var publicationidShop = data?.data?.publications?.edges[1]?.node?.id
-  var publicationidOnlineStore = data?.data?.publications?.edges[2]?.node?.id
-
-
-console.log(data?.data?.publications , "publication");
+      var publicationidShop = data?.data?.publications?.edges[1]?.node?.id
+      var publicationidOnlineStore = data?.data?.publications?.edges[2]?.node?.id
 
 
+      console.log(data?.data?.publications, "publication");
 
 
-} catch (err) {
-  console.log(err, "error");
-}
 
 
-const PublishChannel = `
-mutation PublishProduct($id: ID!, $input: [PublicationInput!]!) {
-  publishablePublish(id: $id, input: $input) {
-    publishable {
-      availablePublicationsCount {
-        count
+    } catch (err) {
+      console.log(err, "error");
+    }
+
+
+    const PublishChannel = `
+    mutation PublishProduct($id: ID!, $input: [PublicationInput!]!) {
+      publishablePublish(id: $id, input: $input) {
+        publishable {
+          availablePublicationsCount {
+            count
+          }
+        }
+        userErrors {
+          field
+          message
+        }
       }
     }
-    userErrors {
-      field
-      message
-    }
-  }
-}
-`;
-const variables = {
-  id: productId,
-  input: [
-    {
-    publicationId: publicationidOnlineStore
-    },
-    {
-      publicationId: publicationidPOS
-    },
-    {
-      publicationId: publicationidShop
-    }
-  ]
+    `;
+    const variables = {
+      id: productId,
+      input: [
+        {
+          publicationId: publicationidOnlineStore
+        },
+        {
+          publicationId: publicationidPOS
+        },
+        {
+          publicationId: publicationidShop
+        }
+      ]
 
-};
-const payload = {
-  query: PublishChannel,
-  variables: variables
-};
+    };
+    const payload = {
+      query: PublishChannel,
+      variables: variables
+    };
 
     try {
-     const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-       method: "POST",
-       headers: {
-         "Content-Type": "application/json",
-         "X-Shopify-Access-Token": accessToken,
-       },
-       body: JSON.stringify(payload),
-     });
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify(payload),
+      });
 
-     const data = await response.json();
-     const PRice = data
- console.log(data , "data");
+      const data = await response.json();
+      const PRice = data
+      console.log(data, "data");
 
 
 
-     if (id) {
-      return redirect(`https://${shop}?variantId=${id.split("/").pop()}&action="buynow"`)
+      if (id) {
+        return redirect(`https://${shop}?variantId=${id.split("/").pop()}&action="buynow"`)
 
-    } else {
-      return new Response("Did not get the Id")
+      } else {
+        return new Response("Did not get the Id")
+      }
+
+    } catch (err) {
+      console.log(err.data.message, "error");
+
     }
-
-   } catch (err) {
-     console.log(err.data.message, "error");
-
-   }
 
   }
 
-else {
+  else {
 
 
-  const ProductVarient = `
+    const ProductVarient = `
   query {
     product(id: "${productTage}") {
       id
@@ -423,30 +424,38 @@ else {
     }
   }
 `;
-try {
-  const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Shopify-Access-Token": accessToken,
-    },
-    body: JSON.stringify({ query: ProductVarient }),
-  });
+    try {
+      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: ProductVarient }),
+      });
 
-  const data = await response.json();
-  var ProductVarienID = data?.data?.product.variants.nodes[0]?.id
-
-
+      const data = await response.json();
+      var ProductVarienID = data?.data?.product.variants.nodes[0]?.id
 
 
 
-} catch (err) {
-  console.log(err.data.message, "error");
-
-}
 
 
-  return redirect(`https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action="buynow"`)
+    } catch (err) {
+      console.log(err.data.message, "error");
+
+    }
+
+    return new Response(JSON.stringify({
+      redirectTo: `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action="buynow"`
+    }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+   
   }
 
 
@@ -513,7 +522,7 @@ try {
   return new Response(htmlContent, {
     status: 200,
     headers: {
-      "Content-Type": "text/html",
+      "Access-Control-Allow-Origin": "*",
     },
   });
 };

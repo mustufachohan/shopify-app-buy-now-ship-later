@@ -12,13 +12,8 @@ export const action = async ({ request }) => {
     const orderID = payload?.admin_graphql_api_id;
     const orderNote = payload
    const shippingType = payload?.shipping_lines[0]?.code
-
-
-  const productId = payload?.line_items[0]?.product_id
+   const productId = payload?.line_items[0]?.product_id
    var orderStatus = orderNote?.line_items[0]?.properties[0]?.name
-
-
-
     const customerId = payload?.customer?.admin_graphql_api_id
     const onlyCustomerId = payload?.customer?.id
     const customerEmail = payload?.customer?.email
@@ -105,7 +100,7 @@ export const action = async ({ request }) => {
       }
 
 
-      await addTagsToOrders(onlyCustomerId, ['shipping done' ] );
+      await addTagsToOrders(onlyCustomerId, ['shipping done'] );
 
       const gid = `gid://shopify/Product/${productId}`;
       const mutation = `
