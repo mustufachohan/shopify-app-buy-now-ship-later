@@ -349,7 +349,7 @@ export const action = async ({ request }) => {
 
   <a href="${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}" style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP NOW</a>
 
-  <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>.</p>
+  <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>. Or want see the orders go with this link  <a href="${shop}/pages/customer-orders"> ${shop}/pages/customer-orders </a>  </p>
 </div>
 
 </body>

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useFetcher } from "@remix-run/react";
+import { json, useFetcher, useLoaderData } from "@remix-run/react";
 import {
   Page,
   Layout,
@@ -11,103 +11,249 @@ import {
   List,
   Link,
   InlineStack,
+  InlineGrid,
+  SkeletonDisplayText,
+  Bleed,
+  Divider,
+  SkeletonBodyText,
+  TextField,
+  useBreakpoints,
+  Select,
 } from "@shopify/polaris";
 import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 
+import {
+  DuplicateIcon
 
+} from '@shopify/polaris-icons';
+import {
+  ArchiveIcon
+} from '@shopify/polaris-icons';
+import {
+  DeleteIcon
+} from '@shopify/polaris-icons';
+import { useState } from "react";
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
 
-  return null;
-};
-
-export const action = async ({ request }) => {
-  const { admin } = await authenticate.admin(request);
-
-  const color = ["Red", "Orange", "Yellow", "Green"][
-    Math.floor(Math.random() * 4)
-  ];
-  const response = await admin.graphql(
-    `#graphql
-      mutation populateProduct($product: ProductCreateInput!) {
-        productCreate(product: $product) {
-          product {
-            id
-            title
-            handle
-            status
-            variants(first: 10) {
-              edges {
-                node {
-                  id
-                  price
-                  barcode
-                  createdAt
-                }
-              }
+  try {
+    const response = await admin.graphql(
+      `#graphql
+        query GetDeliveryProfiles {
+        deliveryProfiles(first: 10) {
+          edges {
+            node {
+              id
+              name
+              default
+              originLocationCount
             }
           }
         }
-      }`,
-    {
-      variables: {
-        product: {
-          title: `${color} Snowboard`,
-        },
-      },
-    },
-  );
-  const responseJson = await response.json();
-  const product = responseJson.data.productCreate.product;
-  const variantId = product.variants.edges[0].node.id;
-  const variantResponse = await admin.graphql(
-    `#graphql
-    mutation shopifyRemixTemplateUpdateVariant($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
-      productVariantsBulkUpdate(productId: $productId, variants: $variants) {
-        productVariants {
-          id
-          price
-          barcode
-          createdAt
-        }
       }
-    }`,
-    {
-      variables: {
-        productId: product.id,
-        variants: [{ id: variantId, price: "100.00" }],
-      },
-    },
-  );
-  const variantResponseJson = await variantResponse.json();
+      `
+    );
 
-  return {
-    product: responseJson.data.productCreate.product,
-    variant: variantResponseJson.data.productVariantsBulkUpdate.productVariants,
-  };
+    const deliveryProfiles =  await response.json()
+
+
+
+    return json({ deliveryProfiles });
+  } catch (error) {
+    console.error("Error fetching delivery profiles:", error);
+    throw new Response("Failed to fetch delivery profiles", { status: 500 });
+  }
+
+
 };
 
+// export const action = async ({ request }) => {
+//   const { admin } = await authenticate.admin(request);
+
+//   const color = ["Red", "Orange", "Yellow", "Green"][
+//     Math.floor(Math.random() * 4)
+//   ];
+
+//   const response = await admin.graphql(
+//     `#graphql
+//       mutation populateProduct($product: ProductCreateInput!) {
+//         productCreate(product: $product) {
+//           product {
+//             id
+//             title
+//             handle
+//             status
+//             variants(first: 10) {
+//               edges {
+//                 node {
+//                   id
+//                   price
+//                   barcode
+//                   createdAt
+//                 }
+//               }
+//             }
+//           }
+//         }
+//       }`,
+//     {
+//       variables: {
+//         product: {
+//           title: `${color} Snowboard`,
+//         },
+//       },
+//     },
+//   );
+//   const responseJson = await response.json();
+//   const product = responseJson.data.productCreate.product;
+//   const variantId = product.variants.edges[0].node.id;
+//   const variantResponse = await admin.graphql(
+//     `#graphql
+//     mutation shopifyRemixTemplateUpdateVariant($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+//       productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+//         productVariants {
+//           id
+//           price
+//           barcode
+//           createdAt
+//         }
+//       }
+//     }`,
+//     {
+//       variables: {
+//         productId: product.id,
+//         variants: [{ id: variantId, price: "100.00" }],
+//       },
+//     },
+//   );
+//   const variantResponseJson = await variantResponse.json();
+
+//   return {
+//     product: responseJson.data.productCreate.product,
+//     variant: variantResponseJson.data.productVariantsBulkUpdate.productVariants,
+//   };
+// };
+
 export default function Index() {
-  const fetcher = useFetcher();
-  const shopify = useAppBridge();
-  const isLoading =
-    ["loading", "submitting"].includes(fetcher.state) &&
-    fetcher.formMethod === "POST";
-  const productId = fetcher.data?.product?.id.replace(
-    "gid://shopify/Product/",
-    "",
-  );
+  // const fetcher = useFetcher();
+  // const shopify = useAppBridge();
+  // const isLoading =
+  //   ["loading", "submitting"].includes(fetcher.state) &&
+  //   fetcher.formMethod === "POST";
+  // const productId = fetcher.data?.product?.id.replace(
+  //   "gid://shopify/Product/",
+  //   "",
+  // );
 
-  useEffect(() => {
-    if (productId) {
-      shopify.toast.show("Product created");
-    }
-  }, [productId, shopify]);
-  const generateProduct = () => fetcher.submit({}, { method: "POST" });
+  // useEffect(() => {
+  //   if (productId) {
+  //     shopify.toast.show("Product created");
+  //   }
+  // }, [productId, shopify]);
+  // const generateProduct = () => fetcher.submit({}, { method: "POST" });
+  // const { smUp } = useBreakpoints();
+  const [ShippingMethodName , setShppingMethod ] = useState()
+  const [selected, setSelected] = useState('today');
+  const  {deliveryProfiles} = useLoaderData()
 
+
+  const [Profiles , setProfiles] = useState()
+  const [selectedPRofileId , SetSeletedPRofileId] = useState()
+  console.log(Profiles);
+
+  useEffect(()=>{
+if(deliveryProfiles){
+
+  const maping = deliveryProfiles.data.deliveryProfiles.edges.map((item)=>(
+    setProfiles(item?.node)
+  ))
+}
+} , [])
+const addShippingMathod  = () =>{
+
+}
+const options = [
+  {label: 'Today', value: 'today'},
+  {label: 'Yesterday', value: 'yesterday'},
+  {label: 'Last 7 days', value: 'lastWeek'},
+];
   return (
-    <Page>
+    <>
+
+<Page
+      divider
+      title="Config"
+      primaryAction={{ content: "Save", disabled: false }}
+
+      actionGroups={[
+        {
+
+          title: "Select Profile",
+          actions: [
+            {
+              content: Profiles?.name,
+              accessibilityLabel: 'Individual action label',
+              onAction: () => setSelected(Profiles?.id)
+            },
+          ],
+        },
+      ]}
+    >
+
+
+      <TitleBar title="Marchant Deshboard" >
+
+      </TitleBar>
+      <BlockStack gap={{ xs: "800", sm: "400" }}>
+        <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
+          <Box
+            as="section"
+            paddingInlineStart={{ xs: 400, sm: 0 }}
+            paddingInlineEnd={{ xs: 400, sm: 0 }}
+          >
+            <BlockStack gap="400">
+              <Text as="h3" variant="headingMd">
+                Settings
+              </Text>
+              <Text as="p" variant="bodyMd">
+ Setup Shipping Methods
+              </Text>
+            </BlockStack>
+          </Box>
+          <Card roundedAbove="sm">
+            <BlockStack gap="400">
+              <TextField value={ShippingMethodName} onChange={(e)=> setShppingMethod(e) } placeholder="eg: Buy now Ship letter" label="Name of shipping method" />
+              <TextField   label="Interjamb ratio" />
+            </BlockStack>
+          </Card>
+        </InlineGrid>
+
+        <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
+          <Box
+            as="section"
+            paddingInlineStart={{ xs: 400, sm: 0 }}
+            paddingInlineEnd={{ xs: 400, sm: 0 }}
+          >
+            <BlockStack gap="400">
+              <Text as="h3" variant="headingMd">
+                Define Order statuses
+              </Text>
+              <Text as="p" variant="bodyMd">
+               Define order statuses for before and after the shipping fee payment.
+              </Text>
+            </BlockStack>
+          </Box>
+          <Card roundedAbove="sm">
+            <BlockStack gap="400">
+              <TextField    label="Horizontal" />
+              <TextField label="Interjamb ratio" />
+            </BlockStack>
+          </Card>
+        </InlineGrid>
+      </BlockStack>
+    </Page>
+    {/* <Page>
       <TitleBar title="Remix app template">
         <button variant="primary" onClick={generateProduct}>
           Generate a product
@@ -325,6 +471,7 @@ export default function Index() {
           </Layout.Section>
         </Layout>
       </BlockStack>
-    </Page>
+    </Page> */}
+    </>
   );
 }

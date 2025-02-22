@@ -92,7 +92,7 @@ setShop(result?.data?.shop?.url)
 fetchShopName()
 }, []);
 const  checkout  = async ()=>{
-const url = `https://copies-accent-trusts-rogers.trycloudflare.com/api/shipNow/${id}/${withoutProtocol}`
+const url = `https://conducting-sheffield-glenn-fourth.trycloudflare.com/api/shipNow/${id}/${withoutProtocol}`
 
 try {
   const response = await fetch(url);
@@ -107,9 +107,9 @@ const result = await response.json()
 
 return (
     <Page
-      title="Orders"
+      title="Orders History"
       subtitle="Confirmed Orders"
-      secondaryAction={<Button accessibilityLabel="Button" onPress={() => {}} />}
+    
       primaryActionLabel="Manage"
       primaryAction={
         <Button  onPress={checkout}>SHIP NOW</Button>

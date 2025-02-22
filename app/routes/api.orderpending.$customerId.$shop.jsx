@@ -1,8 +1,10 @@
 import prisma from "../db.server";
 
 export const loader = async ({ request, params }) => {
+  const { customerId, shop } = params;
+  console.log(customerId , "customer id");
+
   try {
-    const { customerId, shop } = params;
 
     if (!customerId || !shop) {
       return new Response(JSON.stringify({ error: "Missing required parameters: customerId or shop" }), {
@@ -14,7 +16,7 @@ export const loader = async ({ request, params }) => {
       });
     }
 
-    // Fetch session from Prisma
+
     const session = await prisma.session.findFirst({ where: { shop } });
 
     if (!session || !session.accessToken) {
@@ -80,11 +82,7 @@ export const loader = async ({ request, params }) => {
     }
 
     const data = await response.json();
-
-
-
-
-    return new Response(JSON.stringify(data), {
+return new Response(JSON.stringify(data), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
