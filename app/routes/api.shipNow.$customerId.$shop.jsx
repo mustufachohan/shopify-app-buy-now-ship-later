@@ -455,7 +455,7 @@ export const loader = async ({ request, params }) => {
         "Access-Control-Allow-Origin": "*",
       },
     });
-   
+
   }
 
 
