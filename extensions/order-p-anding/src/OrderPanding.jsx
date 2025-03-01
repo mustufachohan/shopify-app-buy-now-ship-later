@@ -13,7 +13,7 @@ function OrderIndexPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  
+
   return (
     <Page
       title="Order Index"

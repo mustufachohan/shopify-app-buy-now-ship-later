@@ -19,10 +19,14 @@ import {
   TextField,
   useBreakpoints,
   Select,
+  Badge,
+  Spinner,
+  Icon,
+
 } from "@shopify/polaris";
 import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
-
+import { CreditCardCancelIcon , DeleteIcon } from '@shopify/polaris-icons'
 import {
   DuplicateIcon
 
@@ -30,256 +34,364 @@ import {
 import {
   ArchiveIcon
 } from '@shopify/polaris-icons';
-import {
-  DeleteIcon
-} from '@shopify/polaris-icons';
+
+
 import { useState } from "react";
+
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
 
   try {
-    const response = await admin.graphql(
-      `#graphql
-          query GetDeliveryProfiles {
-    deliveryProfiles(first: 10) {
-      edges {
-        node {
-          id
-          name
-          default
-          profileLocationGroups {
-  locationGroup {
-            id
-            }
-  locationGroupZones(first: 250) {
-          edges {
-            node {
-
-              zone {
+      const response = await admin.graphql(
+        `#graphql
+        query GetDeliveryProfiles {
+          deliveryProfiles(first: 10) {
+            edges {
+              node {
                 id
                 name
-
-              }
-
-              methodDefinitions(first: 10) {
-                edges {
-                  node {
+                default
+                profileLocationGroups {
+                  locationGroup {
                     id
-                    name
-
-                  rateProvider{
-                    __typename
                   }
-
+                  locationGroupZones(first: 250) {
+                    edges {
+                      node {
+                        zone {
+                          id
+                          name
+                        }
+                        methodDefinitions(first: 10) {
+                        edges {
+                          node {
+                            id
+                            name
+                            rateProvider {
+                              __typename
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
             }
           }
         }
-          }
-        }
       }
+      `
+    );
+
+
+
+    const  { data, errors } = await response.json();
+
+    if (errors) {
+      console.error("GraphQL Errors:", errors);
+      throw new Response("GraphQL Error: " + JSON.stringify(errors), { status: 500 });
     }
-  }
-  `
-  );
-  const deliveryProfiles =  await response
-if(deliveryProfiles){
 
-  return json({ deliveryProfiles });
-}
+    if (data?.deliveryProfiles) {
+      return json({ deliveryProfiles: data.deliveryProfiles });
+    }
 
-
-
+    throw new Response("No delivery profiles found", { status: 404 });
 
   } catch (error) {
-    console.error("Error fetching delivery profiles:", error.graphQLErrors);
+    console.error("Error fetching delivery profiles:", error);
     throw new Response("Failed to fetch delivery profiles", { status: 500 });
   }
-
-
 };
 
 
-export const action = async ({ request }) => {
-  const { session, admin } = await authenticate.admin(request);
+  export const action = async ({ request }) => {
+    const { session, admin } = await authenticate.admin(request);
+    const formData = await request.formData();
+    const shippingMethod = formData.get("ShippingMethodName");
+    const selectedProfile = formData.get("selectedProfile");
+    const pars = JSON.parse(selectedProfile); // Selected profiles array
+    const selectedZones = formData.get("selectedZones");
 
-  const fetchZonesQuery = `
-    query GetZonesForProfiles($profileId: ID!) {
-      deliveryProfile(id: $profileId) {
-        profileLocationGroups {
-          locationGroup {
-            id
-            locationGroupZones(first: 250) {
-              edges {
-                node {
-                  zone {
-                    id
-                    name
+    console.log(pars, "parsedProfiles");
+    console.log(selectedZones, "selectedZones");
+
+
+
+    // const fetchZonesQuery = `
+    //   query GetZonesForProfiles($profileId: ID!) {
+    //     deliveryProfile(id: $profileId) {
+    //       profileLocationGroups {
+    //         locationGroup {
+    //           id
+    //           locationGroupZones(first: 250) {
+    //             edges {
+    //               node {
+    //                 zone {
+    //                   id
+    //                   name
+    //                 }
+    //               }
+    //             }
+    //           }
+    //         }
+    //       }
+    //     }
+    //   }
+    // `;
+
+  //   const update = `
+  //   mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+  //     deliveryProfileUpdate(id: $id, profile: $profile) {
+  //       profile {
+  //         id
+  //         name
+  //       }
+  //       userErrors {
+  //         field
+  //         message
+  //       }
+  //     }
+  //   }
+  // `;
+
+    try {
+      if (!Array.isArray(pars) || pars.length === 0) {
+        throw new Error("No profiles provided.");
+      }
+
+
+      // const zonesResponses = await Promise.all(
+      //   pars.map(async (profile) => {
+      //     return await admin?.graphql({
+      //       query: fetchZonesQuery,
+      //       variables: { profileId: profile.id },
+      //     });
+      //   })
+      // );
+
+      // console.log(zonesResponses, "zonesResponses");
+
+
+
+
+        const results = await Promise.all(
+          pars?.map(async (profile) => {
+            console.log(profile,"profile");
+
+            const variables = {
+              id: String(profile?.id),
+              profile: {
+                locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
+                  id: group.locationGroup.id,
+                  zonesToUpdate: group.locationGroupZones.edges.map((zoneEdge) => ({
+                    id: zoneEdge.node.zone.id,
+                    methodDefinitionsToCreate: [
+                      {
+                        name: shippingMethod,
+                        rateDefinition: {
+                          price: {
+                            amount: 0.0,
+                            currencyCode: "USD",
+                          },
+                        },
+                      },
+                    ],
+                  })),
+                })),
+              },
+            };
+
+
+            try {
+              const query =  admin.graphql(`
+                mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+                  deliveryProfileUpdate(id: $id, profile: $profile) {
+                    profile {
+                      id
+                      name
+                    }
+                    userErrors {
+                      field
+                      message
+                    }
                   }
                 }
+                {variables:variables}
+              `
+
+            )
+              const response = await admin.graphql(query ,   variables);
+              const data = await response.json();
+              if (data.errors || data.data.deliveryProfileUpdate.userErrors.length > 0) {
+                console.error("Errors:", data.errors || data.data.deliveryProfileUpdate.userErrors);
+              } else {
+                console.log("Updated Profile:", data.data.deliveryProfileUpdate.profile);
               }
+              return data;
+            } catch (error) {
+              console.error("Error updating profile:", profile.id, await  error);
+              return null;
             }
-          }
-        }
-      }
+          })
+        );
+
+        console.log(results);
+
+
+      // const requests = pars.map(async (profile, index) => {
+      //   try {
+      //     const zonesResponse = zonesResponses[index];
+
+      //     if (!zonesResponse || !zonesResponse.data) {
+      //       throw new Error("Invalid response from fetchZonesQuery");
+      //     }
+
+      //     const locationGroups = zonesResponse.data.deliveryProfile?.profileLocationGroups.map((group) => ({
+      //       id: group.locationGroup.id,
+      //       zonesToUpdate: group.locationGroup.locationGroupZones.edges.map((zoneEdge) => ({
+      //         id: zoneEdge.node.zone.id,
+      //         methodDefinitionsToCreate: [
+      //           {
+      //             name: shippingMethod,
+      //             rateDefinition: {
+      //               price: {
+      //                 amount: 0,
+      //                 currencyCode: "USD",
+      //               },
+      //             },
+      //           },
+      //         ],
+      //       })),
+      //     }));
+
+      //     if (!locationGroups || locationGroups.length === 0) {
+      //       throw new Error("No location groups found for the profile");
+      //     }
+
+      //     const variables = {
+      //       id: profile.id,
+      //       profile: {
+      //         locationGroupsToUpdate: locationGroups,
+      //       },
+      //     };
+
+      //     const updateResponse = await admin.graphql({
+      //       query: updateMutation,
+      //       variables,
+      //     });
+
+      //     if (updateResponse.data.deliveryProfileUpdate.userErrors.length > 0) {
+      //       console.error("GraphQL Errors:", updateResponse.data.deliveryProfileUpdate.userErrors);
+      //     }
+
+      //     return updateResponse;
+      //   } catch (error) {
+      //     console.error("Error processing profile:", profile , error.json());
+      //     return json(
+      //       {
+      //         success: false,
+      //         error: {
+      //           message: error.message,
+      //           stack: error.stack,
+      //         },
+      //       },
+      //       { status: 500 }
+      //     );
+
+      //   }
+      // });
+
+      // const results = await Promise.all(requests);
+
+      return json({ success: true,  });
+    } catch (error) {
+      console.error("Error updating profiles:",  error);
+      return json({ success: false, error: error.message }, { status: 500 });
     }
-  `;
-
-  const updateMutation = `
-    mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-      deliveryProfileUpdate(id: $id, profile: $profile) {
-        profile {
-          id
-          name
-        }
-        userErrors {
-          field
-          message
-        }
-      }
-    }
-  `;
-
-  try {
-    const formData = await request.json();
-    const { profileId, shippingMethodName } = formData;
-
-    console.log(profileId, "profileId");
-    const zonseRequest = profileId.map(async (profile) => {
-
-        const zonesResponse = await admin?.graphql({
-          query: fetchZonesQuery,
-          variables: { profileId: profile?.node?.id },
-        });
-      })
+  };
 
 
 
 
-    if (!Array.isArray(profileId) || profileId.length === 0) {
-      throw new Error("No profiles provided.");
-    }
 
-    const requests = profileId.map(async (profile) => {
-      try {
-        const zonesResponse = await admin?.graphql({
-          query: fetchZonesQuery,
-          variables: { profileId: profile?.node?.id },
-        });
-
-        if (!zonesResponse || !zonesResponse.data) {
-          throw new Error("Invalid response from fetchZonesQuery");
-        }
-        const results = await Promise.all(zonesResponse);
-  console.log(results , "results");
-
-        const locationGroups = zonesResponse?.data?.deliveryProfile?.profileLocationGroups.map((group) => ({
-          id: group.locationGroup.id,
-          zonesToUpdate: group.locationGroup.locationGroupZones.edges.map((zoneEdge) => ({
-            id: zoneEdge.node.zone.id,
-            methodDefinitionsToCreate: [
-              {
-                name: shippingMethodName,
-                rateDefinition: {
-                  price: {
-                    amount: 0,
-                    currencyCode: "USD",
-                  },
-                },
-              },
-            ],
-          })),
-        }));
-
-        if (!locationGroups || locationGroups.length === 0) {
-          throw new Error("No location groups found for the profile");
-        }
-
-        const variables = {
-          id: profile.node.id,
-          profile: {
-            locationGroupsToUpdate: locationGroups,
-          },
-        };
-
-        const updateResponse = await admin.graphql({
-          query: updateMutation,
-          variables,
-        });
-
-        if (updateResponse.data.deliveryProfileUpdate.userErrors.length > 0) {
-          console.error("GraphQL Errors:", updateResponse.data.deliveryProfileUpdate.userErrors);
-        }
-
-        return updateResponse;
-      } catch (error) {
-        console.error("Error processing profile:", profile, error);
-        throw error;
-      }
-    });
-
-    const results = await Promise.all(requests);
-    return json({ success: true, results });
-  } catch (error) {
-    console.error("Error updating profiles:",   error);
-    return json({ success: false, error: error.message }, { status: 500 });
-  }
-};
-
-
-// Example usage
-const profiles = [
-
-];
-;
 
 
 export default function Index() {
   const fetcher = useFetcher();
   const [ShippingMethodName , setShppingMethod ] = useState()
-  const [selected, setSelected] = useState();
-  const [selectedZones, setSelectedZones] = useState();
+  const [selected, setSelected] = useState([]);
+  const [selectedZones, setSelectedZones] = useState([]);
   const [selectedProfileData ,setSelectedDataOfProfile] = useState()
-console.log(selectedZones,"SelectedZones");
-console.log(selectedProfileData  , "orde");
+const isLoading = fetcher.state === "loading" || fetcher.state === "submitting"
+console.log(selected);
+
 
   const  {deliveryProfiles} = useLoaderData()
-const [zones , setZones] = useState([])
+
+console.log(deliveryProfiles , "deliveryProfiles");
+
 
 
   const [Profiles , setProfiles] = useState()
   const [profileData, setProfilesData] = useState([])
 
-console.log(zones , "Zones")
-console.log(Profiles ,"Profile");
-
-console.log(selected , "SelectedProfiles");
 
 
-console.log(profileData , "ProfileData")
+// const getSelectedPRofileData = Profiles?.find((profile)=>profile?.node?.id  === selected)
+
+
+const getSelectedPRofileData = Profiles?.filter((profile) =>
+  selected?.some((item) => item?.id === profile?.node?.id)
+);
+
+
+if(getSelectedPRofileData) {
+
+  const profileLocationGroups = getSelectedPRofileData?.flatMap(profile => profile.node?.profileLocationGroups) || [];
+console.log(profileLocationGroups);
+
+var allZones = profileLocationGroups.flatMap(group =>
+  group?.locationGroupZones?.edges?.map(zoneEdge => ({
+    id: zoneEdge.node.zone.id,
+    name: zoneEdge.node.zone.name,
+    methods: zoneEdge.node.methodDefinitions.edges.map(method => ({
+      id: method.node.id,
+      name: method.node.name
+    }))
+  })) || []
+);
+
+
+  }
+
+console.log(allZones , "allZones");
+
+
+
+
 useEffect(() => {
   if (deliveryProfiles) {
-    deliveryProfiles.data?.deliveryProfiles?.edges?.map((item) => {
+    setProfiles(deliveryProfiles?.edges);
+
+    deliveryProfiles?.edges?.map((item) => {
       setProfilesData(item?.node?.profileLocationGroups);
-      setProfiles(deliveryProfiles?.data?.deliveryProfiles?.edges);
-      const getSelectedPRofileData = Profiles?.filter((profile)=>profile?.node?.id  === selected)
-      const ProfileLocationGroups =  getSelectedPRofileData[0]?.node?.profileLocationGroups
-      const GroupLocationZons = ProfileLocationGroups?.flatMap((item, ibndex)=>(item?.locationGroupZones))
-      const allZones = GroupLocationZons?.map((item => item?.edges ))
-      const allValues = allZones?.map(innerArray => innerArray).flat();
-      setSelectedDataOfProfile(getSelectedPRofileData)
-      setZones(allValues)
     });
   }
 }, [deliveryProfiles]);
 
 const handleSave = () => {
-  fetcher.submit(
-    { profileId: selectedProfileData, shippingMethodName: ShippingMethodName },
-    { method: "post", encType: "application/json" }
-  );
+  const formData = new FormData()
+   formData.append("selectedProfile" , JSON.stringify(selected))
+  formData.append("selectedZones" , selectedZones)
+  formData.append("ShippingMethodName" , ShippingMethodName)
+
+
+  fetcher.submit(formData, {
+    method: "POST",
+    encType: "multipart/form-data",
+  });
 };
 
 
@@ -371,12 +483,25 @@ const handleSave = () => {
 
 
 // Example usage
+
+const [getSelectedPRofileDatas, setGetSelectedProfileData] = useState([]);
+const deleteTt = (itemId) => {
+
+  const updatedSelected = selected?.filter((id) => id !== itemId);
+  setSelected(updatedSelected);
+
+
+  const updatedProfiles = getSelectedPRofileData?.filter(
+    (profile) => profile.node.id !== itemId
+  );
+  setGetSelectedProfileData(updatedProfiles);
+};
 const profiles = [
   { id: "gid://shopify/DeliveryProfile/123456789" },
   { id: "gid://shopify/DeliveryProfile/987654321" },
 ];
 
-// Assuming `admin` is your authenticated Shopify Admin API client
+
 
 // const updateProfileMutation = `
 //     mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
@@ -430,6 +555,29 @@ const profiles = [
 <Page
       divider
       title="Configiration"
+      titleMetadata={getSelectedPRofileData && (
+        <>
+          {getSelectedPRofileData?.slice(0, 3).map((item, index) => (
+            <Badge key={item?.node?.id}>
+              <span
+                onClick={() => deleteTt(item?.node?.id)}
+                style={{
+                  display: "flex",
+                  marginLeft: "3px",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                {item?.node?.name} <Icon source={DeleteIcon} />
+              </span>
+            </Badge>
+          ))}
+
+          {getSelectedPRofileData?.length > 3 && (
+            <Badge>+{getSelectedPRofileData?.length - 3} more</Badge>
+          )}
+        </>
+      )}
       primaryAction={{  onAction: () => handleSave(), content: "Save", disabled: false }}
       actionGroups={
     Profiles?.length
@@ -439,16 +587,23 @@ const profiles = [
             actions: Profiles.map((profile) => ({
               content: profile?.node?.name,
               accessibilityLabel: `Select ${profile?.node?.name}`,
-              onAction: () => setSelected(profile?.node?.id),
+              onAction: () => setSelected((prev) =>
+                prev.some((item) => item.id === profile?.node?.id)
+                  ? prev.filter((item) => item?.id !== profile?.node?.id)
+                  : [...prev, profile.node]
+              )
             })),
+
+
+
           },
           {
             title: "Select Zone",
-            actions: zones?.length
-              ? zones.map((zone) => ({
-                  content: zone?.node?.zone?.name,
-                  accessibilityLabel: `Select ${zone?.node?.zone?.name}`,
-                  onAction: () => setSelectedZones(zone?.node?.zone?.id),
+            actions: allZones?.length
+              ? allZones?.map((zone) => ({
+                  content: zone?.name,
+                  accessibilityLabel: `Select ${zone?.name}`,
+                  onAction: () => setSelectedZones(zone?.id),
                 }))
               : [
                   {
@@ -457,10 +612,14 @@ const profiles = [
                     onAction: () => {},
                   },
                 ],
-          },
+
+              },
+
         ]
       : []
-  }
+
+
+    }
 
 
 
@@ -470,6 +629,57 @@ const profiles = [
       <TitleBar title="Marchant Deshboard" >
 
       </TitleBar>
+
+      {  isLoading  ?
+
+    <BlockStack gap={{ xs: "800", sm: "400" }}>
+    <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
+      <Box
+        as="section"
+        paddingInlineStart={{ xs: 400, sm: 0 }}
+        paddingInlineEnd={{ xs: 400, sm: 0 }}
+      >
+        <BlockStack gap="400">
+          <Text as="h3" variant="headingMd">
+            Settings
+          </Text>
+          <Text as="p" variant="bodyMd">
+Setup Shipping Methods
+          </Text>
+        </BlockStack>
+      </Box>
+
+      <Card roundedAbove="sm">
+      <div style={{display:"flex" , justifyContent:"center" , alignItems:"center"}} >
+      <Spinner accessibilityLabel="Loading" size="large" />
+      </div>
+      </Card>
+    </InlineGrid>
+
+    <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
+      <Box
+        as="section"
+        paddingInlineStart={{ xs: 400, sm: 0 }}
+        paddingInlineEnd={{ xs: 400, sm: 0 }}
+      >
+        <BlockStack gap="400">
+          <Text as="h3" variant="headingMd">
+            Define Order statuses
+          </Text>
+          <Text as="p" variant="bodyMd">
+           Define order statuses for before and after the shipping fee payment.
+          </Text>
+        </BlockStack>
+      </Box>
+      <Card roundedAbove="sm">
+        <BlockStack gap="400">
+          <TextField    label="Horizontal" />
+          <TextField label="Interjamb ratio" />
+        </BlockStack>
+      </Card>
+    </InlineGrid>
+  </BlockStack>
+  :
       <BlockStack gap={{ xs: "800", sm: "400" }}>
         <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
           <Box
@@ -487,6 +697,7 @@ const profiles = [
             </BlockStack>
           </Box>
           <Card roundedAbove="sm">
+
             <BlockStack gap="400">
               <TextField value={ShippingMethodName} onChange={(e)=> setShppingMethod(e) } placeholder="eg: Buy now Ship letter" label="Name of shipping method" />
               <TextField   label="Interjamb ratio" />
@@ -517,6 +728,8 @@ const profiles = [
           </Card>
         </InlineGrid>
       </BlockStack>
+
+}
     </Page>
     {/* <Page>
       <TitleBar title="Remix app template">
