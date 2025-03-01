@@ -222,7 +222,7 @@ export const loader = async ({ request }) => {
               `
 
             )
-              const response = await admin.graphql(query ,   variables);
+              const response = await admin.graphql(query , variables);
               const data = await response.json();
               if (data.errors || data.data.deliveryProfileUpdate.userErrors.length > 0) {
                 console.error("Errors:", data.errors || data.data.deliveryProfileUpdate.userErrors);
