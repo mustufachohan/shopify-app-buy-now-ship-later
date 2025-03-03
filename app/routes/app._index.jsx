@@ -22,6 +22,8 @@ import {
   Badge,
   Spinner,
   Icon,
+  Modal,
+  TextContainer,
 
 } from "@shopify/polaris";
 import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
@@ -105,96 +107,52 @@ export const loader = async ({ request }) => {
   }
 };
 
+export const action = async ({ request }) => {
+  const { session, admin } = await authenticate.admin(request);
+  const formData = await request.formData();
+  const shippingMethod = formData.get("ShippingMethodName");
+  const selectedProfile = formData.get("selectedProfile");
+console.log(selectedProfile);
 
-  export const action = async ({ request }) => {
-    const { session, admin } = await authenticate.admin(request);
-    const formData = await request.formData();
-    const shippingMethod = formData.get("ShippingMethodName");
-    const selectedProfile = formData.get("selectedProfile");
-    const pars = JSON.parse(selectedProfile); // Selected profiles array
-    const selectedZones = formData.get("selectedZones");
-
-    console.log(pars, "parsedProfiles");
-    console.log(selectedZones, "selectedZones");
+  let profiles = [];
 
 
+  profiles = JSON.parse(selectedProfile || "[]");
+  try {
+    if (!Array.isArray(profiles)) {
+      throw new Error("Parsed selectedProfile is not an array.");
+    }
+  } catch (error) {
+    console.error("Invalid JSON in selectedProfile:", selectedProfile, error);
+    return json({ success: false, error: "Invalid selected profile format" }, { status: 400 });
+  }
 
-    // const fetchZonesQuery = `
-    //   query GetZonesForProfiles($profileId: ID!) {
-    //     deliveryProfile(id: $profileId) {
-    //       profileLocationGroups {
-    //         locationGroup {
-    //           id
-    //           locationGroupZones(first: 250) {
-    //             edges {
-    //               node {
-    //                 zone {
-    //                   id
-    //                   name
-    //                 }
-    //               }
-    //             }
-    //           }
-    //         }
-    //       }
-    //     }
-    //   }
-    // `;
+  console.log("Parsed Profiles:", profiles);
 
-  //   const update = `
-  //   mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-  //     deliveryProfileUpdate(id: $id, profile: $profile) {
-  //       profile {
-  //         id
-  //         name
-  //       }
-  //       userErrors {
-  //         field
-  //         message
-  //       }
-  //     }
-  //   }
-  // `;
+
+
 
     try {
-      if (!Array.isArray(pars) || pars.length === 0) {
-        throw new Error("No profiles provided.");
-      }
-
-
-      // const zonesResponses = await Promise.all(
-      //   pars.map(async (profile) => {
-      //     return await admin?.graphql({
-      //       query: fetchZonesQuery,
-      //       variables: { profileId: profile.id },
-      //     });
-      //   })
-      // );
-
-      // console.log(zonesResponses, "zonesResponses");
-
-
-
 
         const results = await Promise.all(
-          pars?.map(async (profile) => {
-            console.log(profile,"profile");
+          profiles?.map(async (profile) => {
+            if (!profile?.profileLocationGroups) {
+              console.error("Missing profileLocationGroups for profile:", profile);
+              return null;
+            }
 
             const variables = {
-              id: String(profile?.id),
+              id: profile?.id,
               profile: {
-                locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
-                  id: group.locationGroup.id,
-                  zonesToUpdate: group.locationGroupZones.edges.map((zoneEdge) => ({
-                    id: zoneEdge.node.zone.id,
+                locationGroupsToUpdate: profile?.profileLocationGroups?.map((group) => ({
+                  id: group?.locationGroup?.id,
+                  zonesToUpdate: (group?.locationGroupZones?.edges || []).map((zoneEdge) => ({
+                    id: zoneEdge?.node?.zone?.id,
                     methodDefinitionsToCreate: [
                       {
                         name: shippingMethod,
                         rateDefinition: {
-                          price: {
-                            amount: 0.0,
-                            currencyCode: "USD",
-                          },
+                          price: { amount: 0.0, currencyCode: "USD" },
                         },
                       },
                     ],
@@ -203,9 +161,11 @@ export const loader = async ({ request }) => {
               },
             };
 
+            console.log("Mutation Variables:", JSON.stringify(variables, null, 2));
 
             try {
-              const query =  admin.graphql(`
+              const data = await admin.graphql(
+                `#graphql
                 mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
                   deliveryProfileUpdate(id: $id, profile: $profile) {
                     profile {
@@ -218,99 +178,206 @@ export const loader = async ({ request }) => {
                     }
                   }
                 }
+                `,
                 {variables:variables}
-              `
+              );
 
-            )
-              const response = await admin.graphql(query , variables);
-              const data = await response.json();
-              if (data.errors || data.data.deliveryProfileUpdate.userErrors.length > 0) {
-                console.error("Errors:", data.errors || data.data.deliveryProfileUpdate.userErrors);
+
+              if (data?.errors || (data?.data?.deliveryProfileUpdate?.userErrors?.length > 0)) {
+                console.error("Mutation Errors:", data?.errors || data?.data?.deliveryProfileUpdate?.userErrors);
+                return { success: false, errors: data?.errors || data?.data?.deliveryProfileUpdate?.userErrors };
               } else {
-                console.log("Updated Profile:", data.data.deliveryProfileUpdate.profile);
+                console.log("Updated Profile:", data);
+                return { success: true, profile: data?.data?.deliveryProfileUpdate?.profile };
               }
-              return data;
             } catch (error) {
-              console.error("Error updating profile:", profile.id, await  error);
-              return null;
+              console.error("Error updating profile:", profile?.id, error);
+              return { success: false, error: error?.message };
             }
           })
         );
 
-        console.log(results);
+        return json({ success: true, results });
+      } catch (error) {
+        console.error("Error updating profiles:", error);
+        return json({ success: false, error: error.message }, { status: 500 });
+      }
 
 
-      // const requests = pars.map(async (profile, index) => {
-      //   try {
-      //     const zonesResponse = zonesResponses[index];
 
-      //     if (!zonesResponse || !zonesResponse.data) {
-      //       throw new Error("Invalid response from fetchZonesQuery");
-      //     }
 
-      //     const locationGroups = zonesResponse.data.deliveryProfile?.profileLocationGroups.map((group) => ({
-      //       id: group.locationGroup.id,
-      //       zonesToUpdate: group.locationGroup.locationGroupZones.edges.map((zoneEdge) => ({
-      //         id: zoneEdge.node.zone.id,
-      //         methodDefinitionsToCreate: [
-      //           {
-      //             name: shippingMethod,
-      //             rateDefinition: {
-      //               price: {
-      //                 amount: 0,
-      //                 currencyCode: "USD",
-      //               },
-      //             },
-      //           },
-      //         ],
-      //       })),
-      //     }));
+  // console.log("No profiles provided. Fetching profiles...");
 
-      //     if (!locationGroups || locationGroups.length === 0) {
-      //       throw new Error("No location groups found for the profile");
-      //     }
+  // const queryProfiles = `#graphql
+  //   query GetDeliveryProfiles {
+  //     deliveryProfiles(first: 10) {
+  //       edges {
+  //         node {
+  //           id name
+  //           profileLocationGroups {
+  //             locationGroup { id }
+  //             locationGroupZones(first: 10) {
+  //               edges { node { zone { id name } } }
+  //             }
+  //           }
+  //         }
+  //       }
+  //     }
+  //   }`;
 
-      //     const variables = {
-      //       id: profile.id,
-      //       profile: {
-      //         locationGroupsToUpdate: locationGroups,
-      //       },
-      //     };
+  // try {
+  //   const profilesResponse = await admin.graphql(queryProfiles);
+  //   const profilesData = profilesResponse?.data?.deliveryProfiles?.edges || [];
 
-      //     const updateResponse = await admin.graphql({
-      //       query: updateMutation,
-      //       variables,
-      //     });
+  //   // **Check if profiles exist before proceeding**
+  //   if (profilesData.length === 0) {
+  //     console.warn("No delivery profiles found in Shopify.");
+  //     return json({ success: false, error: "No delivery profiles found" }, { status: 404 });
+  //   }
 
-      //     if (updateResponse.data.deliveryProfileUpdate.userErrors.length > 0) {
-      //       console.error("GraphQL Errors:", updateResponse.data.deliveryProfileUpdate.userErrors);
-      //     }
+  //   console.log("Fetched Profiles from Shopify:", profilesData);
 
-      //     return updateResponse;
-      //   } catch (error) {
-      //     console.error("Error processing profile:", profile , error.json());
-      //     return json(
-      //       {
-      //         success: false,
-      //         error: {
-      //           message: error.message,
-      //           stack: error.stack,
-      //         },
-      //       },
-      //       { status: 500 }
-      //     );
+  //   const results = await Promise.all(
+  //     profilesData.map(async (profile) => {
+  //       const variables = {
+  //         id: profile.node.id,
+  //         profile: {
+  //           locationGroupsToUpdate: profile.node.profileLocationGroups.map((group) => ({
+  //             id: group.locationGroup.id,
+  //             zonesToUpdate: group.locationGroupZones.edges.map((zoneEdge) => ({
+  //               id: zoneEdge.node.zone.id,
+  //               methodDefinitionsToCreate: [
+  //                 {
+  //                   name: shippingMethod,
+  //                   rateDefinition: { price: { amount: 5.0, currencyCode: "USD" } },
+  //                 },
+  //               ],
+  //             })),
+  //           })),
+  //         },
+  //       };
 
-      //   }
-      // });
+  //       console.log("Updating Profile:", JSON.stringify(variables, null, 2));
 
-      // const results = await Promise.all(requests);
+  //       try {
+  //         const updateResponse = await admin.graphql(
+  //           `#graphql
+  //           mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+  //             deliveryProfileUpdate(id: $id, profile: $profile) {
+  //               profile { id name }
+  //               userErrors { field message }
+  //             }
+  //           }`,
+  //           { variables : variables }
+  //         );
 
-      return json({ success: true,  });
-    } catch (error) {
-      console.error("Error updating profiles:",  error);
-      return json({ success: false, error: error.message }, { status: 500 });
-    }
-  };
+  //         if (updateResponse.errors || updateResponse?.data?.deliveryProfileUpdate?.userErrors?.length > 0) {
+  //           console.error("Update Errors:", updateResponse.errors || updateResponse.data.deliveryProfileUpdate.userErrors);
+  //           return { success: false, errors: updateResponse.errors || updateResponse.data.deliveryProfileUpdate.userErrors };
+  //         } else {
+  //           console.log("Updated Profile:", updateResponse.data.deliveryProfileUpdate.profile);
+  //           return { success: true, profile: updateResponse.data.deliveryProfileUpdate.profile };
+  //         }
+  //       } catch (error) {
+  //         console.error("Error updating profile:", profile.node.id, error);
+  //         return { success: false, error: error.message };
+  //       }
+  //     })
+  //   );
+
+  //   return json({ success: true, results });
+  // } catch (error) {
+  //   console.error("Error fetching delivery profiles:", error);
+  //   return json({ success: false, error: error.message }, { status: 500 });
+  // }
+
+};
+
+
+
+
+
+// export const action = async ({ request }) => {
+//   try {
+//     const { session, admin } = await authenticate.admin(request);
+
+//     const variables = {
+//       id: "gid://shopify/DeliveryProfile/125793206659",
+//       profile: {
+//         locationGroupsToUpdate: [
+//           {
+//             id: "gid://shopify/DeliveryLocationGroup/126549492099",
+//             zonesToUpdate: [
+//               {
+//                 id: "gid://shopify/DeliveryZone/592595648899",
+//                 methodDefinitionsToCreate: [
+//                   {
+//                     name: "saaddsssas",
+//                     rateDefinition: {
+//                       price: {
+//                         amount: 0,
+//                         currencyCode: "USD",
+//                       },
+//                     },
+//                   },
+//                 ],
+//               },
+//             ],
+//           },
+//         ],
+//       },
+//     };
+
+//     console.log("Executing GraphQL Mutation with Variables:", JSON.stringify(variables, null, 2));
+
+//     const result = await admin.graphql(
+//       `#graphql
+//       mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+//         deliveryProfileUpdate(id: $id, profile: $profile) {
+//           profile {
+//             id
+//             name
+//           }
+//           userErrors {
+//             field
+//             message
+//           }
+//         }
+//       }
+//       `,
+//       {variables:variables}
+//     );
+
+//     if (!result) {
+//       console.error("GraphQL request failed: No response received");
+//       return json({ success: false, error: "No response from server" }, { status: 500 });
+//     }
+
+//     const data = await result.json();
+// console.log(data , "data ");
+
+//     if (data.errors) {
+//       console.error("GraphQL request returned errors:", data.errors);
+//       return json({ success: false, error: data.errors }, { status: 400 });
+//     }
+
+//     if (data?.data?.deliveryProfileUpdate?.userErrors?.length > 0) {
+//       console.error("Mutation returned user errors:", data.data.deliveryProfileUpdate.userErrors);
+//       return json(
+//         { success: false, userErrors: data.data.deliveryProfileUpdate.userErrors },
+//         { status: 400 }
+//       );
+//     }
+
+//     console.log("Mutation Successful:", data?.data?.deliveryProfileUpdate?.profile);
+//     return json({ success: true, profile: data?.data?.deliveryProfileUpdate?.profile });
+
+//   } catch (error) {
+//     console.error("Unexpected error in action function:", error);
+//     return json({ success: false, error: error.message }, { status: 500 });
+//   }
+// };
+
 
 
 
@@ -368,7 +435,7 @@ var allZones = profileLocationGroups.flatMap(group =>
 
 console.log(allZones , "allZones");
 
-
+const [active, setActive] = useState(false);
 
 
 useEffect(() => {
@@ -380,19 +447,28 @@ useEffect(() => {
     });
   }
 }, [deliveryProfiles]);
+console.log(selected );
 
 const handleSave = () => {
-  const formData = new FormData()
-   formData.append("selectedProfile" , JSON.stringify(selected))
-  formData.append("selectedZones" , selectedZones)
-  formData.append("ShippingMethodName" , ShippingMethodName)
+  // if (selected.length === 0) {
 
+
+  //   shopify.modal.show()
+  //   return   ;
+  // }
+
+  const formData = new FormData();
+  formData.append("selectedProfile", JSON.stringify(selected));
+  formData.append("selectedZones", selectedZones);
+  formData.append("ShippingMethodName", ShippingMethodName);
 
   fetcher.submit(formData, {
     method: "POST",
     encType: "multipart/form-data",
   });
 };
+
+
 
 
 
@@ -626,8 +702,9 @@ const profiles = [
     >
 
 
-      <TitleBar title="Marchant Deshboard" >
 
+
+      <TitleBar  title="Marchant Deshboard" >
       </TitleBar>
 
       {  isLoading  ?
@@ -730,226 +807,33 @@ Setup Shipping Methods
       </BlockStack>
 
 }
+
+<Modal
+      open={active}
+      onClose={() => setActive(false)}
+      title="Select Profile"
+
+      primaryAction={{
+        content: "acknowledge",
+        onAction: () => setActive(false),
+      }}
+      // secondaryActions={[
+      //   {
+      //     content: "Learn more",
+      //     onAction: () => setActive(false),
+      //   },
+      // ]}
+    >
+      <Modal.Section>
+        <TextContainer>
+          <p>
+            Select a Shipping Profile For adding Shipping Method.
+          </p>
+        </TextContainer>
+      </Modal.Section>
+    </Modal>
     </Page>
-    {/* <Page>
-      <TitleBar title="Remix app template">
-        <button variant="primary" onClick={generateProduct}>
-          Generate a product
-        </button>
-      </TitleBar>
-      <BlockStack gap="500">
-        <Layout>
-          <Layout.Section>
-            <Card>
-              <BlockStack gap="500">
-                <BlockStack gap="200">
-                  <Text as="h2" variant="headingMd">
-                    Congrats on creating a new Shopify app 🎉
-                  </Text>
-                  <Text variant="bodyMd" as="p">
-                    This embedded app template uses{" "}
-                    <Link
-                      url="https://shopify.dev/docs/apps/tools/app-bridge"
-                      target="_blank"
-                      removeUnderline
-                    >
-                      App Bridge
-                    </Link>{" "}
-                    interface examples like an{" "}
-                    <Link url="/app/additional" removeUnderline>
-                      additional page in the app nav
-                    </Link>
-                    , as well as an{" "}
-                    <Link
-                      url="https://shopify.dev/docs/api/admin-graphql"
-                      target="_blank"
-                      removeUnderline
-                    >
-                      Admin GraphQL
-                    </Link>{" "}
-                    mutation demo, to provide a starting point for app
-                    development.
-                  </Text>
-                </BlockStack>
-                <BlockStack gap="200">
-                  <Text as="h3" variant="headingMd">
-                    Get started with products
-                  </Text>
-                  <Text as="p" variant="bodyMd">
-                    Generate a product with GraphQL and get the JSON output for
-                    that product. Learn more about the{" "}
-                    <Link
-                      url="https://shopify.dev/docs/api/admin-graphql/latest/mutations/productCreate"
-                      target="_blank"
-                      removeUnderline
-                    >
-                      productCreate
-                    </Link>{" "}
-                    mutation in our API references.
-                  </Text>
-                </BlockStack>
-                <InlineStack gap="300">
-                  <Button loading={isLoading} onClick={generateProduct}>
-                    Generate a product
-                  </Button>
-                  {fetcher.data?.product && (
-                    <Button
-                      url={`shopify:admin/products/${productId}`}
-                      target="_blank"
-                      variant="plain"
-                    >
-                      View product
-                    </Button>
-                  )}
-                </InlineStack>
-                {fetcher.data?.product && (
-                  <>
-                    <Text as="h3" variant="headingMd">
-                      {" "}
-                      productCreate mutation
-                    </Text>
-                    <Box
-                      padding="400"
-                      background="bg-surface-active"
-                      borderWidth="025"
-                      borderRadius="200"
-                      borderColor="border"
-                      overflowX="scroll"
-                    >
-                      <pre style={{ margin: 0 }}>
-                        <code>
-                          {JSON.stringify(fetcher.data.product, null, 2)}
-                        </code>
-                      </pre>
-                    </Box>
-                    <Text as="h3" variant="headingMd">
-                      {" "}
-                      productVariantsBulkUpdate mutation
-                    </Text>
-                    <Box
-                      padding="400"
-                      background="bg-surface-active"
-                      borderWidth="025"
-                      borderRadius="200"
-                      borderColor="border"
-                      overflowX="scroll"
-                    >
-                      <pre style={{ margin: 0 }}>
-                        <code>
-                          {JSON.stringify(fetcher.data.variant, null, 2)}
-                        </code>
-                      </pre>
-                    </Box>
-                  </>
-                )}
-              </BlockStack>
-            </Card>
-          </Layout.Section>
-          <Layout.Section variant="oneThird">
-            <BlockStack gap="500">
-              <Card>
-                <BlockStack gap="200">
-                  <Text as="h2" variant="headingMd">
-                    App template specs
-                  </Text>
-                  <BlockStack gap="200">
-                    <InlineStack align="space-between">
-                      <Text as="span" variant="bodyMd">
-                        Framework
-                      </Text>
-                      <Link
-                        url="https://remix.run"
-                        target="_blank"
-                        removeUnderline
-                      >
-                        Remix
-                      </Link>
-                    </InlineStack>
-                    <InlineStack align="space-between">
-                      <Text as="span" variant="bodyMd">
-                        Database
-                      </Text>
-                      <Link
-                        url="https://www.prisma.io/"
-                        target="_blank"
-                        removeUnderline
-                      >
-                        Prisma
-                      </Link>
-                    </InlineStack>
-                    <InlineStack align="space-between">
-                      <Text as="span" variant="bodyMd">
-                        Interface
-                      </Text>
-                      <span>
-                        <Link
-                          url="https://polaris.shopify.com"
-                          target="_blank"
-                          removeUnderline
-                        >
-                          Polaris
-                        </Link>
-                        {", "}
-                        <Link
-                          url="https://shopify.dev/docs/apps/tools/app-bridge"
-                          target="_blank"
-                          removeUnderline
-                        >
-                          App Bridge
-                        </Link>
-                      </span>
-                    </InlineStack>
-                    <InlineStack align="space-between">
-                      <Text as="span" variant="bodyMd">
-                        API
-                      </Text>
-                      <Link
-                        url="https://shopify.dev/docs/api/admin-graphql"
-                        target="_blank"
-                        removeUnderline
-                      >
-                        GraphQL API
-                      </Link>
-                    </InlineStack>
-                  </BlockStack>
-                </BlockStack>
-              </Card>
-              <Card>
-                <BlockStack gap="200">
-                  <Text as="h2" variant="headingMd">
-                    Next steps
-                  </Text>
-                  <List>
-                    <List.Item>
-                      Build an{" "}
-                      <Link
-                        url="https://shopify.dev/docs/apps/getting-started/build-app-example"
-                        target="_blank"
-                        removeUnderline
-                      >
-                        {" "}
-                        example app
-                      </Link>{" "}
-                      to get started
-                    </List.Item>
-                    <List.Item>
-                      Explore Shopify’s API with{" "}
-                      <Link
-                        url="https://shopify.dev/docs/apps/tools/graphiql-admin-api"
-                        target="_blank"
-                        removeUnderline
-                      >
-                        GraphiQL
-                      </Link>
-                    </List.Item>
-                  </List>
-                </BlockStack>
-              </Card>
-            </BlockStack>
-          </Layout.Section>
-        </Layout>
-      </BlockStack>
-    </Page> */}
+
     </>
   );
 }
