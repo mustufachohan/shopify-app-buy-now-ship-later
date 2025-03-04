@@ -1,101 +1,188 @@
-import { Link, Outlet, useLoaderData, useRouteError } from "@remix-run/react";
+import { json, Link, Outlet, useLoaderData, useRouteError } from "@remix-run/react";
 import { boundary } from "@shopify/shopify-app-remix/server";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
-
+import { authenticate } from "../shopify.server";
+import prisma from "../db.server";
 // import prisma from "../db.server";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }) => {
-  // try {
-  //   const { session, admin } = await authenticate.admin(request);
-  //   if (!session) throw new Error("Session not found");
 
-  //   const { shop } = session;
-  //   const appUrl = process.env.SHOPIFY_APP_URL || "";
-  //   const currentRedirectURL = `${appUrl}/api/shippingProfiles`;
+  const apiKey = process.env.SHOPIFY_API_KEY || "";
+
+  try {
+
+    const { session, admin } = await authenticate.admin(request);
+    if (!session) throw new Error("Session not found");
+
+    const { shop } = session;
+console.log(shop);
 
 
-  //   const sessionData = await prisma.session.findFirst({ where: { shop } });
-  //   if (!sessionData) throw new Error(`Session data not found for shop: ${shop}`);
+    const existingMethodSetup = await prisma?.shippingMethodSetup?.findFirst({
+      where: { shop }
+    });
 
-  //   const previousRedirectURL = sessionData.RedirectUrl;
-  //   let serviceID = sessionData.carrierServiceId;
 
-  //   if (previousRedirectURL !== currentRedirectURL) {
+    if (!existingMethodSetup) {
 
-  //     if (!serviceID) {
-  //       const carrierServices = await admin.graphql(`
-  //         query {
-  //           carrierServices(first: 10) {
-  //             edges {
-  //               node {
-  //                 id
-  //                 callbackUrl
-  //                 name
-  //               }
-  //             }
-  //           }
-  //         }
-  //       `);
+      const queryProfiles = `#graphql
+        query GetDeliveryProfiles {
+          deliveryProfiles(first: 10) {
+            edges {
+              node {
+                id
+                name
+                profileLocationGroups {
+                  locationGroup { id }
+                  locationGroupZones(first: 10) {
+                    edges { node { zone { id name } } }
+                  }
+                }
+              }
+            }
+          }
+        }`;
 
-  //       const carrierList = carrierServices?.data?.carrierServices?.edges || [];
-  //       const existingService = carrierList.find(srvc => srvc.node.name.includes("Buy now pay later"));
+      const profilesResponse = await admin.graphql(queryProfiles);
+      const profilesData = (await profilesResponse.json())?.data?.deliveryProfiles?.edges;
 
-  //       serviceID = existingService?.node?.id;
 
-  //     }
-  //     if (serviceID) {
-  //       await admin.graphql(
-  //         `#graphql
-  //         mutation{
-  //           carrierServiceDelete(id:"${serviceID}"){
-  //             deletedId
-  //           }
-  //         }`
-  //       )
-  //     }
+      const updateProfiles = async (profilesToUpdate) => {
+        const newlyCreatedMethodIds = [];
 
-  //     if (!serviceID || previousRedirectURL !== currentRedirectURL) {
-  //       const createCarrierServiceQuery = await admin.graphql(`
-  //         mutation {
-  //           carrierServiceCreate(input: {
-  //             name: "Buy now pay later",
-  //             callbackUrl: "${currentRedirectURL}",
-  //             supportsServiceDiscovery: false,
-  //             active: true
-  //           }) {
-  //             carrierService {
-  //               id
-  //             }
-  //             userErrors {
-  //               field
-  //               message
-  //             }
-  //           }
-  //         }
-  //       `);
+        const updateResults = await Promise.all(
+          profilesToUpdate.map(async (profile) => {
+            const variables = {
+              id: profile.id,
+              profile: {
+                locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
+                  id: group.locationGroup.id,
+                  zonesToUpdate: (group?.locationGroupZones?.edges || []).map((zoneEdge) => ({
+                    id: zoneEdge.node.zone.id,
+                    methodDefinitionsToCreate: [
+                      {
+                        name: "Buy Now Pay Later",
+                        rateDefinition: { price: { amount: 0.0, currencyCode: "USD" } },
+                      },
+                    ],
+                  })),
+                })),
+              },
+            };
 
-  //       const response = await createCarrierServiceQuery.json()
-  //       // console.log({ response });
-  //       const createCarrierService = response?.data?.carrierServiceCreate;
-  //       if (createCarrierService?.userErrors?.length > 0) {
-  //         throw new Error(`Carrier service creation failed: ${JSON.stringify(createCarrierService.userErrors)}`);
-  //       }
+            const data = await admin.graphql(
+              `#graphql
+              mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+                deliveryProfileUpdate(id: $id, profile: $profile) {
+                  profile {
+                    id
+                    name
+                    profileLocationGroups {
+                      locationGroupZones(first: 5) {
+                        edges {
+                          node {
+                            zone {
+                              id
+                              name
+                            }
+                            methodDefinitions(first: 10) {
+                              edges {
+                                node {
+                                  id
+                                  name
+                                  rateProvider {
+                                    __typename
+                                    ... on DeliveryRateDefinition {
+                                      price {
+                                        amount
+                                        currencyCode
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  userErrors {
+                    field
+                    message
+                  }
+                }
+              }`,
+              { variables:variables }
+            );
 
-  //       serviceID = createCarrierService?.carrierService?.id;
-  //       if (!serviceID) throw new Error("Failed to retrieve newly created carrier service ID");
-  //     }
+            const response = await data.json();
 
-  //     await prisma.session.update({
-  //       where: { id: sessionData.id },
-  //       data: { RedirectUrl: currentRedirectURL, carrierServiceId: serviceID }
-  //     });
-  //   }
 
-    return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+            if (response?.data?.deliveryProfileUpdate?.profile) {
+              const newMethodIds = response.data.deliveryProfileUpdate.profile.profileLocationGroups
+                .flatMap(group =>
+                  group.locationGroupZones.edges.flatMap(zone =>
+                    zone.node.methodDefinitions.edges
+                      .filter(edge => edge.node.name === "Buy Now Pay Later")
+                      .map(edge => edge.node.id)
+                  )
+                );
+
+              newlyCreatedMethodIds.push(...newMethodIds);
+            }
+
+            return {
+              success: true,
+              profile: response.data.deliveryProfileUpdate.profile
+            };
+          })
+        );
+
+
+        if (newlyCreatedMethodIds.length > 0) {
+          await prisma.shippingMethodSetup.create({
+            data: {
+              shop,
+              methodDefinitionIds: newlyCreatedMethodIds[0],
+              setupCompleted: true
+            }
+          });
+        }
+
+        return updateResults;
+      };
+
+
+      const results = await updateProfiles(profilesData?.map((p) => p.node));
+
+      return json({
+        apiKey,
+        message: "Initial Shipping Method Setup Completed",
+        success: true,
+        results
+      });
+    }
+
+
+    return json({
+      apiKey,
+      message: "Shipping Method Setup Already Exists",
+      success: false
+    });
+  } catch (error) {
+    console.error("Loader error:", error);
+    return json({
+      apiKey,
+      message: "Error in Setup",
+      success: false,
+      error: error.message
+    });
+  }
 };
 
 

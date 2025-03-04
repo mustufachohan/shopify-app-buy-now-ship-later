@@ -3,7 +3,7 @@
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
-application_url = "https://trace-defence-prevent-himself.trycloudflare.com"
+application_url = "https://vice-karaoke-responsibilities-disciplines.trycloudflare.com"
 embedded = true
 
 [build]
@@ -17,9 +17,9 @@ scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_pr
 
 [auth]
 redirect_urls = [
-  "https://trace-defence-prevent-himself.trycloudflare.com/auth/callback",
-  "https://trace-defence-prevent-himself.trycloudflare.com/auth/shopify/callback",
-  "https://trace-defence-prevent-himself.trycloudflare.com/api/auth/callback"
+  "https://vice-karaoke-responsibilities-disciplines.trycloudflare.com/auth/callback",
+  "https://vice-karaoke-responsibilities-disciplines.trycloudflare.com/auth/shopify/callback",
+  "https://vice-karaoke-responsibilities-disciplines.trycloudflare.com/api/auth/callback"
 ]
 
 [webhooks]

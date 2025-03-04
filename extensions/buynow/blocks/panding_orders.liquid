@@ -13,12 +13,12 @@
   <select id="orderFilter" class="filter-dropdown">
     <option value="all">All Orders</option>
     <option value="Shipping Pending">Shipping Pending</option>
-    <option value="shipping done">Shipped Done</option>
+    <option value="Dispatched">Dispatched</option>
 
   </select>
 
 
-  <a href="#" class="ship-now-btn" id="shipNowLink">Ship Now</a>
+  <a href="#" class="ship-now-btn" id="shipNowLink"> Ship Pending orders now  </a>
 </div>
 
 <div class="orders-container">
@@ -29,7 +29,7 @@
         <th>Total Price</th>
         <th>Created on</th>
         <th>Shipping Status</th>
-        <th>Action</th>
+        <th>Order Details</th>
       </tr>
     </thead>
     <tbody id="orders-body"></tbody>
@@ -255,7 +255,7 @@ console.log(err , "err")
                     <td><span class="order-tag" data-status="${order.node.tags[0]}">${order.node.tags[0] || 'N/A'}</span></td>
                     <td>
                         <a href="/account/orders" class="nav-btn">
-                            Order Page
+                            View
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M5 12h14"></path>
                                 <path d="M12 5l7 7-7 7"></path>

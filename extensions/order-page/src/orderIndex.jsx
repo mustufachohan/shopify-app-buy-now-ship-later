@@ -109,10 +109,11 @@ return (
     <Page
       title="Orders History"
       subtitle="Confirmed Orders"
-    
+
       primaryActionLabel="Manage"
       primaryAction={
-        <Button  onPress={checkout}>SHIP NOW</Button>
+        <Button  onPress={checkout}>Ship Pending Orders Now
+        Shipping</Button>
       }
     >
 

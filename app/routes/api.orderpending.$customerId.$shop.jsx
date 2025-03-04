@@ -33,7 +33,7 @@ export const loader = async ({ request, params }) => {
 
     const query = `
    query GetOrders {
-      orders(first: 250, query: "customer_id:${customerId} AND (tag:'Shipping Pending' OR tag:'shipping done')") {
+      orders(first: 250, query: "customer_id:${customerId} AND (tag:'Shipping Pending' OR tag:'Dispatched')") {
         edges {
           node {
             id
