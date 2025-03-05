@@ -19,7 +19,7 @@ export const loader = async ({ request }) => {
     if (!session) throw new Error("Session not found");
 
     const { shop } = session;
-console.log(shop);
+    console.log(shop);
 
 
     const existingMethodSetup = await prisma?.shippingMethodSetup?.findFirst({
@@ -51,120 +51,120 @@ console.log(shop);
       const profilesData = (await profilesResponse.json())?.data?.deliveryProfiles?.edges;
 
 
-      const updateProfiles = async (profilesToUpdate) => {
-        const newlyCreatedMethodIds = [];
+      // const updateProfiles = async (profilesToUpdate) => {
+      //   const newlyCreatedMethodIds = [];
 
-        const updateResults = await Promise.all(
-          profilesToUpdate.map(async (profile) => {
-            const variables = {
-              id: profile.id,
-              profile: {
-                locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
-                  id: group.locationGroup.id,
-                  zonesToUpdate: (group?.locationGroupZones?.edges || []).map((zoneEdge) => ({
-                    id: zoneEdge.node.zone.id,
-                    methodDefinitionsToCreate: [
-                      {
-                        name: "Buy Now Pay Later",
-                        rateDefinition: { price: { amount: 0.0, currencyCode: "USD" } },
-                      },
-                    ],
-                  })),
-                })),
-              },
-            };
+      //   const updateResults = await Promise.all(
+      //     profilesToUpdate?.map(async (profile) => {
+      //       const variables = {
+      //         id: profile.id,
+      //         profile: {
+      //           locationGroupsToUpdate: profile?.profileLocationGroups?.map((group) => ({
+      //             id: group.locationGroup.id,
+      //             zonesToUpdate: (group?.locationGroupZones?.edges || [])?.map((zoneEdge) => ({
+      //               id: zoneEdge.node.zone.id,
+      //               methodDefinitionsToCreate: [
+      //                 {
+      //                   name: "Buy Now Pay Later",
+      //                   rateDefinition: { price: { amount: 0.0, currencyCode: "USD" } },
+      //                 },
+      //               ],
+      //             })),
+      //           })),
+      //         },
+      //       };
 
-            const data = await admin.graphql(
-              `#graphql
-              mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-                deliveryProfileUpdate(id: $id, profile: $profile) {
-                  profile {
-                    id
-                    name
-                    profileLocationGroups {
-                      locationGroupZones(first: 5) {
-                        edges {
-                          node {
-                            zone {
-                              id
-                              name
-                            }
-                            methodDefinitions(first: 10) {
-                              edges {
-                                node {
-                                  id
-                                  name
-                                  rateProvider {
-                                    __typename
-                                    ... on DeliveryRateDefinition {
-                                      price {
-                                        amount
-                                        currencyCode
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                  userErrors {
-                    field
-                    message
-                  }
-                }
-              }`,
-              { variables:variables }
-            );
+      //       const data = await admin.graphql(
+      //         `#graphql
+      //         mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
+      //           deliveryProfileUpdate(id: $id, profile: $profile) {
+      //             profile {
+      //               id
+      //               name
+      //               profileLocationGroups {
+      //                 locationGroupZones(first: 5) {
+      //                   edges {
+      //                     node {
+      //                       zone {
+      //                         id
+      //                         name
+      //                       }
+      //                       methodDefinitions(first: 10) {
+      //                         edges {
+      //                           node {
+      //                             id
+      //                             name
+      //                             rateProvider {
+      //                               __typename
+      //                               ... on DeliveryRateDefinition {
+      //                                 price {
+      //                                   amount
+      //                                   currencyCode
+      //                                 }
+      //                               }
+      //                             }
+      //                           }
+      //                         }
+      //                       }
+      //                     }
+      //                   }
+      //                 }
+      //               }
+      //             }
+      //             userErrors {
+      //               field
+      //               message
+      //             }
+      //           }
+      //         }`,
+      //         { variables:variables }
+      //       );
 
-            const response = await data.json();
-
-
-            if (response?.data?.deliveryProfileUpdate?.profile) {
-              const newMethodIds = response.data.deliveryProfileUpdate.profile.profileLocationGroups
-                .flatMap(group =>
-                  group.locationGroupZones.edges.flatMap(zone =>
-                    zone.node.methodDefinitions.edges
-                      .filter(edge => edge.node.name === "Buy Now Pay Later")
-                      .map(edge => edge.node.id)
-                  )
-                );
-
-              newlyCreatedMethodIds.push(...newMethodIds);
-            }
-
-            return {
-              success: true,
-              profile: response.data.deliveryProfileUpdate.profile
-            };
-          })
-        );
+      //       const response = await data.json();
 
 
-        if (newlyCreatedMethodIds.length > 0) {
-          await prisma.shippingMethodSetup.create({
-            data: {
-              shop,
-              methodDefinitionIds: newlyCreatedMethodIds[0],
-              setupCompleted: true
-            }
-          });
-        }
+      //       if (response?.data?.deliveryProfileUpdate?.profile) {
+      //         const newMethodIds = response.data.deliveryProfileUpdate.profile.profileLocationGroups
+      //           .flatMap(group =>
+      //             group.locationGroupZones.edges.flatMap(zone =>
+      //               zone.node.methodDefinitions.edges
+      //                 .filter(edge => edge.node.name === "Buy Now Pay Later")
+      //                 .map(edge => edge.node.id)
+      //             )
+      //           );
 
-        return updateResults;
-      };
+      //         newlyCreatedMethodIds.push(...newMethodIds);
+      //       }
+
+      //       return {
+      //         success: true,
+      //         profile: response.data.deliveryProfileUpdate.profile
+      //       };
+      //     })
+      //   );
 
 
-      const results = await updateProfiles(profilesData?.map((p) => p.node));
+      //   if (newlyCreatedMethodIds.length > 0) {
+      //     await prisma.shippingMethodSetup.create({
+      //       data: {
+      //         shop,
+      //         methodDefinitionIds: newlyCreatedMethodIds[0],
+      //         setupCompleted: true
+      //       }
+      //     });
+      //   }
+
+      //   return updateResults;
+      // };
+
+
+      // const results = await updateProfiles(profilesData?.map((p) => p.node));
 
       return json({
         apiKey,
         message: "Initial Shipping Method Setup Completed",
         success: true,
-        results
+        
       });
     }
 

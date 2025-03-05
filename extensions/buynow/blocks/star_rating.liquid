@@ -1,7 +1,7 @@
 <script>
   const url = new URL(window.location.href);
   const variantId = url?.searchParams.get('variantId');
-
+  console.log(variantId , "this is variant id")
   if (variantId) {
     let formData = {
       items: [{

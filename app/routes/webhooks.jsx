@@ -1,26 +1,29 @@
+import { redirect } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 
 export const action = async ({ request }) => {
-
   try {
-    const { topic, session, admin, payload, shop } = await authenticate.webhook(request);
+    const { topic, session, admin, payload, shop } =
+      await authenticate.webhook(request);
     if (!admin || topic !== "ORDERS_CREATE") {
-      return new Response("Unauthorized or invalid webhook topic", { status: 401 });
+      return new Response("Unauthorized or invalid webhook topic", {
+        status: 401,
+      });
     }
 
     const { accessToken } = session;
     const orderID = payload?.admin_graphql_api_id;
-    const orderNote = payload
-   const shippingType = payload?.shipping_lines[0]?.code
-   const productId = payload?.line_items[0]?.product_id
-   var orderStatus = orderNote?.line_items[0]?.properties[0]?.name
-    const customerId = payload?.customer?.admin_graphql_api_id
-    const onlyCustomerId = payload?.customer?.id
-    const customerEmail = payload?.customer?.email
+    const orderNote = payload;
+    const shippingType = payload?.shipping_lines[0]?.code;
+    const productId = payload?.line_items[0]?.product_id;
+    var orderStatus = orderNote?.line_items[0]?.properties[0]?.name;
+    const customerId = payload?.customer?.admin_graphql_api_id;
+    const onlyCustomerId = payload?.customer?.id;
+    const customerEmail = payload?.customer?.email;
+ console.log(orderStatus);
 
-
-    if (orderStatus  !== undefined ) {
-      async function addTagsToOrders(customerIds, tags ) {
+    if (orderStatus !== undefined) {
+      async function addTagsToOrders(customerIds, tags) {
         const ordersQuery = `
         query {
           orders(first: 250, query: "customer_id:${customerIds} AND tag:\\"Shipping Pending\\"") {
@@ -32,24 +35,32 @@ export const action = async ({ request }) => {
             }
           }
         }
-      `;;
+      `;
 
-        const ordersResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Shopify-Access-Token': accessToken,
+        const ordersResponse = await fetch(
+          `https://${shop}/admin/api/2024-10/graphql.json`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Shopify-Access-Token": accessToken,
+            },
+            body: JSON.stringify({ query: ordersQuery }),
           },
-          body: JSON.stringify({ query: ordersQuery }),
-        });
+        );
 
-        if (!ordersResponse.ok) throw new Error(`Failed to fetch orders: ${ordersResponse.statusText}`);
+        if (!ordersResponse.ok)
+          throw new Error(
+            `Failed to fetch orders: ${ordersResponse.statusText}`,
+          );
 
         const ordersData = await ordersResponse.json();
         const orders = ordersData?.data || [];
-       const allORders = orders?.orders?.edges || []
-     const addTagsMutation = `mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }`;
-     const removeTagsMutation = `
+        const allORders = orders?.orders?.edges || [];
+        const addTagsMutation = `
+        mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
+        `;
+        const removeTagsMutation = `
      mutation RemoveTagsFromOrder($id: ID!, $tags: [String!]!) {
        tagsRemove(id: $id, tags: $tags) {
          node {
@@ -61,46 +72,50 @@ export const action = async ({ request }) => {
        }
      }
    `;
-   for (const order of allORders) {
+        for (const order of allORders) {
+          const orderId = order?.node?.id;
 
+          const addResponse = await fetch(
+            `https://${shop}/admin/api/2024-10/graphql.json`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Shopify-Access-Token": accessToken,
+              },
+              body: JSON.stringify({
+                query: addTagsMutation,
+                variables: { id: orderId, tags },
+              }),
+            },
+          );
 
-    const orderId = order?.node?.id;
+          const addJsonResponse = await addResponse.json();
 
+          const removeResponse = await fetch(
+            `https://${shop}/admin/api/2024-10/graphql.json`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Shopify-Access-Token": accessToken,
+              },
+              body: JSON.stringify({
+                query: removeTagsMutation,
+                variables: { id: orderId, tags: ["Shipping Pending"] },
+              }),
+            },
+          );
 
-    const addResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': accessToken,
-      },
-      body: JSON.stringify({ query: addTagsMutation, variables: { id: orderId, tags } }),
-    });
+          const removeJsonResponse = await removeResponse.json();
+          console.log(removeJsonResponse, "remove response");
 
-    const addJsonResponse = await addResponse.json();
-
-
-
-    const removeResponse = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': accessToken,
-      },
-      body: JSON.stringify({ query: removeTagsMutation, variables: { id: orderId, tags: ["Shipping Pending"] } }),
-    });
-
-    const removeJsonResponse = await removeResponse.json();
-    console.log(removeJsonResponse, "remove response");
-
-    if (removeJsonResponse.errors) throw new Error(removeJsonResponse.errors);
-  }
-
-
-
+          if (removeJsonResponse.errors)
+            throw new Error(removeJsonResponse.errors);
+        }
       }
 
-
-      await addTagsToOrders(onlyCustomerId, ['Dispatched'] );
+      await addTagsToOrders(onlyCustomerId, ["Dispatched"]);
 
       const gid = `gid://shopify/Product/${productId}`;
       const mutation = `
@@ -114,35 +129,29 @@ export const action = async ({ request }) => {
         }
       }
     `;
-    const variables = { id: gid };
-    try {
-      const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Shopify-Access-Token": accessToken,
-        },
-        body: JSON.stringify({  query: mutation, variables }),
-      });
+      const variables = { id: gid };
+      try {
+        const response = await fetch(
+          `https://${shop}/admin/api/2024-10/graphql.json`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Shopify-Access-Token": accessToken,
+            },
+            body: JSON.stringify({ query: mutation, variables }),
+          },
+        );
 
-      const data = await response.json();
-      var DeleteProduct = data?.data?.productDelete
+        const data = await response.json();
+        var DeleteProduct = data?.data?.productDelete;
+      } catch (err) {
+        console.log(err, "error");
+      }
 
-
-
-
-
-    } catch (err) {
-      console.log(err, "error");
-    }
-
-
-      orderStatus = null
-
-    }
-    else{
+      orderStatus = null;
+    } else {
       if (!orderID) {
-
         return new Response("Invalid order payload", { status: 400 });
       }
 
@@ -173,16 +182,15 @@ export const action = async ({ request }) => {
             }
           }
         }`,
-        { variables: { id: orderID } }
+        { variables: { id: orderID } },
       );
 
       const data = await response.json();
 
-
-      const deliveryMethod = data.data.order.shippingLines.edges[0].node.originalPriceSet.presentmentMoney?.amount || "";
-      const customer = data?.data?.order?.customer
-
-
+      const deliveryMethod =
+        data?.data?.order?.shippingLines?.edges[0]?.node?.originalPriceSet
+          ?.presentmentMoney?.amount || "";
+      const customer = data?.data?.order?.customer;
 
       // getting shoopName
       // const SHopName = await admin.graphquery { orders(first: 250, query: \"customer_id:${customerId} AND tag:\\"Shipping Pending\\"\") { edges { node { id name } } } }ql(
@@ -196,7 +204,8 @@ export const action = async ({ request }) => {
 
       // const Shop = await SHopName.json();
       // const shopName = Shop?.data?.shop?.name;
- if (shippingType === "Buy now Ship Later") {
+
+      if (shippingType === "Buy now Ship Later") {
         const tagResponse = await admin.graphql(
           `#graphql
               mutation AddOrderTag($id: ID!, $tags: [String!]!) {
@@ -211,12 +220,10 @@ export const action = async ({ request }) => {
                   }
                 }
               }`,
-          { variables: { id: orderID, tags: ["Shipping Pending"] } }
+          { variables: { id: orderID, tags: ["Shipping Pending"] } },
         );
         const tagData = await tagResponse.json();
-
       }
-
 
       const orders = await admin.graphql(
         `#graphql
@@ -230,43 +237,55 @@ export const action = async ({ request }) => {
                 }
               }
             }`,
-
       );
 
       const ORderWithTage = await orders?.json();
-      const orderLenght = ORderWithTage?.data?.orders?.edges?.length
+      const orderLenght = ORderWithTage?.data?.orders?.edges?.length;
+console.log(ORderWithTage ,"ORderWithTage")
 
+      console.log(shippingType, "shippingType");
 
-      if(shippingType === "Buy now Ship Later"){
-     if(!orderStatus){
-      const shopEmailQuery = `
+      if (shippingType === "Buy now Ship Later") {
+        if (!orderStatus) {
+          const shopEmailQuery = `
       query GetShopEmail {
         shop {
           email
         }
       }
     `;
-    try{
+          try {
+            const shopEMail = await fetch(
+              `https://${shop}/admin/api/2024-10/graphql.json`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Shopify-Access-Token": accessToken,
+                },
+                body: JSON.stringify({ query: shopEmailQuery }),
+              },
+            );
+            const data = await shopEMail.json();
+            var emails = data?.data?.shop?.email;
+          } catch (err) {
+            console.log(err, "err");
+          }
 
-      const shopEMail = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Shopify-Access-Token": accessToken,
-        },
-        body: JSON.stringify({ query: shopEmailQuery   }),
-      });
-      const data = await shopEMail.json()
-  var emails =  data?.data?.shop?.email
-
-    }catch(err){
-      console.log(err ,"err");
-
+  const api = await fetch(`${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`,{
+    method:"GET",
+    headers:{
+      "Content-Type": "application/json",
     }
+  })
+  const data = await api.json()
+  var url = await data?.redirectTo
+  console.log( await data?.redirectTo , "redirectURL" );
 
+  redirect()
 
-     const Initemail = await admin.graphql(
-       `#graphql
+          const Initemail = await admin.graphql(
+            `#graphql
            mutation CustomerSendAccountInviteEmail($customerId: ID!, $email: EmailInput!) {
              customerSendAccountInviteEmail(customerId: $customerId, email: $email) {
                customer {
@@ -278,14 +297,14 @@ export const action = async ({ request }) => {
                }
              }
            }`,
-       {
-         variables: {
-           customerId: customerId,
-           email: {
-             to: customerEmail,
-             from: "Your Store <developers@qfnetwork.org>",
-             subject: "Welcome to Our Store",
-             customMessage: `<!DOCTYPE html>
+            {
+              variables: {
+                customerId: customerId,
+                email: {
+                  to: customerEmail,
+                  from: "Your Store <developers@qfnetwork.org>",
+                  subject: "Welcome to Our Store",
+                  customMessage: `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
@@ -347,7 +366,7 @@ export const action = async ({ request }) => {
   <h2>Shipping Orders Pending</h2>
   <p> You have <strong>${orderLenght + 1}</strong> Pending Confirmation.</p>
 
-  <a href="${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}" style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP PENDING ORDERS NOW </a>
+  <a href="${url}"  style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP PENDING ORDERS NOW </a>
 
   <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>. Or want see the orders go with this link  <a href="${shop}/pages/customer-orders"> ${shop}/pages/customer-orders </a>  </p>
 </div>
@@ -355,39 +374,30 @@ export const action = async ({ request }) => {
 </body>
 </html>
 
-     `
+     `,
+                },
+              },
+            },
+          );
 
-           }
-         }
-       }
-     );
-
-     if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
-       const { userErrors } = Initemail.data.customerSendAccountInviteEmail;
-       if (userErrors && userErrors.length > 0) {
-         console.error("User Errors:", userErrors);
-       } else {
-         console.log("Mutation executed successfully");
-       }
-     } else {
-       const JSON = await Initemail.json()
-
-
-
-     }
-     }
-     }
+          if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
+            const { userErrors } =
+              Initemail.data.customerSendAccountInviteEmail;
+            if (userErrors && userErrors.length > 0) {
+              console.error("User Errors:", userErrors);
+            } else {
+              console.log("Mutation executed successfully");
+            }
+          } else {
+            const JSON = await Initemail.json();
+          }
+        }
+      }
     }
-
-
-
-
-
 
     return new Response("Webhook processed successfully", { status: 200 });
   } catch (error) {
     console.log(`Error processing webhook: ${error.message}`);
-
 
     return new Response("Internal Server Error", { status: 500 });
   }
