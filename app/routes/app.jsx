@@ -164,7 +164,7 @@ export const loader = async ({ request }) => {
         apiKey,
         message: "Initial Shipping Method Setup Completed",
         success: true,
-        
+
       });
     }
 
@@ -175,7 +175,7 @@ export const loader = async ({ request }) => {
       success: false
     });
   } catch (error) {
-    console.error("Loader error:", error);
+    console.error("Loader error:", error?.message)
     return json({
       apiKey,
       message: "Error in Setup",

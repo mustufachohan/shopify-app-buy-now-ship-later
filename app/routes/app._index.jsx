@@ -34,17 +34,18 @@ import { authenticate } from "../shopify.server";
 import { CreditCardCancelIcon, DeleteIcon } from "@shopify/polaris-icons";
 import { DuplicateIcon } from "@shopify/polaris-icons";
 import { ArchiveIcon } from "@shopify/polaris-icons";
-
+import ConditionSettings from "../component/Page";
 import { useState } from "react";
 import prisma from "../db.server";
 
 export const loader = async ({ request }) => {
+  
+
   try {
     const { session, admin } = await authenticate.admin(request);
     if (!session) throw new Error("Session not found");
 
     const { shop, id } = session;
-    console.log("Shop:", shop);
 
     const existingMethodSetup = await prisma?.session?.findUnique({
       where: { shop },
@@ -164,7 +165,7 @@ export const loader = async ({ request }) => {
                 throw new Error("GraphQL Mutation Error");
               }
 
-              console.log("Response Data:", JSON.stringify(responseData, null, 2));
+
 
               const newMethodIds =
                 responseData?.data?.deliveryProfileUpdate?.profile?.profileLocationGroups?.flatMap(
@@ -189,7 +190,7 @@ export const loader = async ({ request }) => {
           })
         );
 
-        console.log("Newly Created Method IDs:", newlyCreatedMethodIds);
+
 
         if (newlyCreatedMethodIds.length > 0 && existingMethodSetup?.id) {
           await prisma.session.update({
@@ -207,7 +208,7 @@ export const loader = async ({ request }) => {
       };
 
       const results = await updateProfiles(profilesData?.map((p) => p?.node));
-      console.log("Update Results:", results);
+
 
       return json({
         message: "Initial Shipping Method Setup Completed",
@@ -223,7 +224,7 @@ export const loader = async ({ request }) => {
       deliveryProfiles: data.deliveryProfiles,
     });
   } catch (error) {
-    console.error("Loader error:", error.message); // Fixed error handling
+    console.error("Loader error:", error.message);
     return json({
       message: "Error in Setup",
       success: false,
@@ -498,7 +499,7 @@ export const action = async ({ request }) => {
   const shippingMethod = formData.get("ShippingMethodName");
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
-  console.log(UpdateShippingDefenation, "UpdateShippingDefenation");
+
 
   let profiles = [];
   try {
@@ -513,7 +514,7 @@ export const action = async ({ request }) => {
     );
   }
 
-  console.log("Parsed Profiles:", profiles);
+
 
   const updateProfiles = async (profilesToUpdate) => {
     return await Promise.all(
@@ -598,7 +599,7 @@ export const action = async ({ request }) => {
             ),
           },
         };
-        console.log("Mutation Variables:", JSON.stringify(variables, null, 2));
+
 
         try {
           const data = await admin.graphql(
@@ -626,7 +627,7 @@ export const action = async ({ request }) => {
                 data?.errors || data?.data?.deliveryProfileUpdate?.userErrors,
             };
           } else {
-            console.log("Updated Profile:", (await data.json())?.data);
+
             return {
               success: true,
               profile: data?.data?.deliveryProfileUpdate?.profile,
@@ -671,7 +672,7 @@ export const action = async ({ request }) => {
 
       const profilesData = (await profilesResponse.json())?.data
         ?.deliveryProfiles?.edges;
-      console.log(profilesData, "profilesData");
+
 
       if (profilesData?.length === 0) {
         console.warn("No delivery profiles found in Shopify.");
@@ -681,7 +682,7 @@ export const action = async ({ request }) => {
         );
       }
 
-      console.log("Fetched Profiles from Shopify:", profilesData);
+
 
       return json({
         message: "SuccessFully Added",
@@ -731,7 +732,7 @@ export default function Index() {
       getSelectedPRofileData?.flatMap(
         (profile) => profile.node?.profileLocationGroups,
       ) || [];
-    console.log(profileLocationGroups);
+
 
     var allZones = profileLocationGroups.flatMap(
       (group) =>
@@ -746,7 +747,7 @@ export default function Index() {
     );
   }
 
-  console.log(selected, "selected");
+
 
   const [active, setActive] = useState(false);
 
@@ -823,7 +824,7 @@ export default function Index() {
           paddingRight: "1rem",
         }}
       >
-        <Badge tone="info">Draft</Badge>
+
         <div style={{ marginLeft: "1rem", flexGrow: 1 }}>
           <Text variant="headingLg" as="p">
             Marchant Deshboard
@@ -975,14 +976,14 @@ export default function Index() {
                     placeholder="eg: Buy now Ship later"
                     label="Name of shipping method"
                   />
-                  <TextField
-                    label="Order Percentage"
-                    type="number"
-                    value={PerCentage}
-                    onChange={(e) => setPerCentage(e)}
-                    placeholder="eg: 20% or 30%"
-                  />
+
                 </BlockStack>
+
+  <div style={{marginTop:"2rem"}} >
+
+              <ConditionSettings/>
+  </div>
+
               </Card>
             </InlineGrid>
 
@@ -1054,6 +1055,7 @@ export default function Index() {
             </TextContainer>
           </Modal.Section>
         </Modal>
+
       </Page>
     </>
   );

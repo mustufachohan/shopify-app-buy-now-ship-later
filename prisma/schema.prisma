@@ -31,4 +31,15 @@ model Session {
   setupCompleted     Boolean   @default(true)
   collaborator       Boolean?  @default(false)
   emailVerified      Boolean?  @default(false)
+  conditions Condition[]
+}
+
+model Condition {
+  id        String  @id @default(uuid())
+  type      String
+  value     Float
+  discount  Float
+  userId    String
+  user      Session    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }

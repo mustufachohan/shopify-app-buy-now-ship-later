@@ -3,39 +3,54 @@ import prisma from "../db.server";
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
-  console.log();
+
+  const conditions = await prisma.condition.findMany();
+  console.log(conditions, "conditions");
 
   const session = await prisma.session.findFirst({ where: { shop } });
   const { accessToken } = session;
 
   const query = `
-    query {
-      orders(first: 250, query: "customer_id:${customerId} AND tag:\\"Shipping Pending\\"") {
-        edges {
-          node {
-            id
-            name
-             lineItems(first: 10) {
+              query {
+  orders(first: 250, query: "customer_id:${customerId} AND tag:\"Shipping Pending\"") {
+    edges {
+      node {
+        name
+        id
+        lineItems(first: 250) {
           edges {
             node {
+              name
               id
-              title
               quantity
-               weight {
-                value
-                unit
-              }
               variant {
+                price
                 id
                 title
               }
             }
           }
+        }
+        shippingLines(first: 250) {
+          edges {
+            node {
+              title
+              originalPriceSet {
+                shopMoney {
+                  amount
+                }
+              }
+            }
           }
         }
+        totalWeight
+        currentTotalWeight
       }
     }
-  `;
+  }
+}
+
+      `;
 
   try {
     const response = await fetch(
@@ -52,26 +67,90 @@ export const loader = async ({ request, params }) => {
 
     const data = await response.json();
     var orders = data?.data?.orders?.edges?.length;
-    console.log(data?.data?.orders?.edges ,"data.data.orders.edges");
+    var edges = data?.data?.orders?.edges;
 
+    console.log(
+      JSON.stringify(data?.data?.orders?.edges, null, 2),
+      "data.data.orders.edges",
+    );
+    const allLineItems = edges
+      .flatMap((order) => order?.node?.lineItems?.edges || [])
+      ?.map((item) => item.node);
+    const totalWeight = edges.reduce(
+      (sum, order) => sum + (parseFloat(order.node?.totalWeight) || 0),
+      0,
+    );
+const allShippinglines = edges?.flatMap((order) => order?.node?.shippingLines?.edges || [])
+?.map((item) => item?.node);
+console.log(JSON.stringify(allShippinglines , null , 2));
 
+    const currentTotalWeight = edges.reduce(
+      (sum, order) => sum + (parseFloat(order.node?.currentTotalWeight) || 0),
+      0,
+    );
+
+    const totalQuantity = allLineItems?.reduce(
+      (sum, item) => sum + (item?.quantity || 0),
+      0,
+    );
+
+    const totalPrice = allLineItems.reduce(
+      (sum, item) => sum + (parseFloat(item.variant?.price) || 0),
+      0,
+    );
+
+    const calculateShippingFee = (weight, totalPrice, quantity) => {
+      return conditions.map((condition) => {
+        let discountPercentage = condition.discount / 100;
+        let discountAmount = 0;
+
+        if (condition.type === "totalPrice") {
+          if (condition.value === totalPrice) {
+            discountAmount = totalPrice * discountPercentage;
+          }
+        } else if (condition.type === "weight") {
+          if (condition.value === weight) {
+            discountAmount = weight * discountPercentage;
+          }
+        } else if (condition.type === "quantity") {
+          if (condition.value === quantity) {
+            discountAmount = quantity * discountPercentage;
+          }
+        }
+
+        const shippingFee = weight + totalPrice + quantity - discountAmount;
+
+        return {
+          id: condition.id,
+          type: condition.type,
+          discountApplied: discountAmount,
+          finalShippingFee: shippingFee,
+        };
+      });
+    };
+    const shippingFee = calculateShippingFee(
+      totalWeight,
+      totalPrice,
+      totalQuantity,
+    );
+    console.log(shippingFee, "shippingFee");
   } catch (err) {
     console.log(err, "error");
   }
 
   const productByTage = `
-    query GetProductsByTag {
-   products(first: 10, query: "tag:${orders}") {
-    edges {
-      node {
-        id
-        title
-        tags
+        query GetProductsByTag {
+        products(first: 10, query: "tag:${orders}") {
+        edges {
+          node {
+            id
+            title
+            tags
+          }
+        }
       }
     }
-  }
-}
-  `;
+      `;
   try {
     const response = await fetch(
       `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -95,22 +174,22 @@ export const loader = async ({ request, params }) => {
   }
   if (!productTage) {
     const query2 = `
-  mutation {
-    productCreate(input: {
-      title: "Shipping For ${orders} Orders ",
-      tags: ["${orders}", "${customerId}"]
-    }) {
-      product {
-        id
-        title
-  }
-      userErrors {
-        field
-        message
+      mutation {
+        productCreate(input: {
+          title: "Shipping For ${orders} Orders ",
+          tags: ["${orders}", "${customerId}"]
+        }) {
+          product {
+            id
+            title
       }
-    }
-  }
-  `;
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+      `;
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -133,26 +212,26 @@ export const loader = async ({ request, params }) => {
       console.log(data, "errr");
     }
     const addVariantQuery = `
-    mutation {
-      productVariantsBulkCreate(productId: "${productId}", variants: [
-        {
-          price: "19.99"
-  optionValues: [
-          { name: "Default", optionName: "Title" }
-        ]
+        mutation {
+          productVariantsBulkCreate(productId: "${productId}", variants: [
+            {
+              price: 19.99
+      optionValues: [
+              { name: "Default", optionName: "Title" }
+            ]
+              }
+          ]) {
+            productVariants {
+              id
+              price
+            }
+            userErrors {
+              field
+              message
+            }
           }
-      ]) {
-        productVariants {
-          id
-          price
         }
-        userErrors {
-          field
-          message
-        }
-      }
-    }
-  `;
+      `;
 
     try {
       const response = await fetch(
@@ -177,15 +256,15 @@ export const loader = async ({ request, params }) => {
     }
 
     const getInvenroty = `
-    query GetInventoryItemId($id: ID!) {
-      productVariant(id: $id) {
-        inventoryItem {
-          id
+        query GetInventoryItemId($id: ID!) {
+          productVariant(id: $id) {
+            inventoryItem {
+              id
+            }
+          }
         }
-      }
-    }
 
-    `;
+        `;
     const variable = {
       id: id,
     };
@@ -213,17 +292,17 @@ export const loader = async ({ request, params }) => {
       console.log(err.data.message, "error");
     }
     const getLocations = `
-  query GetLocations {
-    locations(first: 10) {
-      edges {
-        node {
-          id
-          name
+      query GetLocations {
+        locations(first: 10) {
+          edges {
+            node {
+              id
+              name
+            }
+          }
         }
       }
-    }
-  }
-  `;
+      `;
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -245,24 +324,24 @@ export const loader = async ({ request, params }) => {
     }
 
     const setInventoryQuantity = `mutation SetInventoryQuantities($input: InventorySetQuantitiesInput!) {
-    inventorySetQuantities(input: $input) {
-      inventoryAdjustmentGroup {
-        createdAt
-        reason
-        changes {
-          name
-          delta
+        inventorySetQuantities(input: $input) {
+          inventoryAdjustmentGroup {
+            createdAt
+            reason
+            changes {
+              name
+              delta
+            }
+
+          }
+
+          userErrors {
+            field
+            message
+          }
+
         }
-
-      }
-
-      userErrors {
-        field
-        message
-      }
-
-    }
-  }`;
+      }`;
 
     const InventoryVariables = {
       input: {
@@ -303,25 +382,25 @@ export const loader = async ({ request, params }) => {
     }
 
     const publicationidQuerry = `
-    query GetPublications {
-      publications(first: 10) {
-            edges {
-                           node {
-  id
-                                      name
-                                      collections(first: 5) {
-                                        edges {
-                                          node {
-                                            id
-                                            title
+        query GetPublications {
+          publications(first: 10) {
+                edges {
+                              node {
+      id
+                                          name
+                                          collections(first: 5) {
+                                            edges {
+                                              node {
+                                                id
+                                                title
+                                              }
+                                            }
                                           }
                                         }
                                       }
                                     }
                                   }
-                                }
-                              }
-                            `;
+                                `;
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -348,20 +427,20 @@ export const loader = async ({ request, params }) => {
     }
 
     const PublishChannel = `
-    mutation PublishProduct($id: ID!, $input: [PublicationInput!]!) {
-      publishablePublish(id: $id, input: $input) {
-        publishable {
-          availablePublicationsCount {
-            count
+        mutation PublishProduct($id: ID!, $input: [PublicationInput!]!) {
+          publishablePublish(id: $id, input: $input) {
+            publishable {
+              availablePublicationsCount {
+                count
+              }
+            }
+            userErrors {
+              field
+              message
+            }
           }
         }
-        userErrors {
-          field
-          message
-        }
-      }
-    }
-    `;
+        `;
     const variables = {
       id: productId,
       input: [
@@ -418,27 +497,27 @@ export const loader = async ({ request, params }) => {
     }
   } else {
     const ProductVarient = `
-  query {
-    product(id: "${productTage}") {
-      id
-      title
-      description
-      variants(first: 10) {
-        nodes {
+      query {
+        product(id: "${productTage}") {
           id
           title
-          price
+          description
+          variants(first: 10) {
+            nodes {
+              id
+              title
+              price
+            }
+          }
+          collections(first: 5) {
+            nodes {
+              id
+              title
+            }
+          }
         }
       }
-      collections(first: 5) {
-        nodes {
-          id
-          title
-        }
-      }
-    }
-  }
-`;
+    `;
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -473,61 +552,61 @@ export const loader = async ({ request, params }) => {
   }
 
   const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Please Wait...</title>
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                background-color: #f4f4f4;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                height: 100vh;
-                margin: 0;
-            }
-            .container {
-                text-align: center;
-                background: #ffffff;
-                padding: 30px;
-                border-radius: 10px;
-                box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-            }
-            h1 {
-                color: #007bff;
-            }
-            p {
-                font-size: 18px;
-                color: #555;
-            }
-            .loader {
-                margin-top: 20px;
-                border: 5px solid #f3f3f3;
-                border-top: 5px solid #007bff;
-                border-radius: 50%;
-                width: 50px;
-                height: 50px;
-                animation: spin 1s linear infinite;
-                display: inline-block;
-            }
-            @keyframes spin {
-                0% { transform: rotate(0deg); }
-                100% { transform: rotate(360deg); }
-            }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <h1>Please Wait...</h1>
-            <p>Your request is being processed.</p>
-            <div class="loader"></div>
-        </div>
-    </body>
-    </html>
-  `;
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Please Wait...</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    background-color: #f4f4f4;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    height: 100vh;
+                    margin: 0;
+                }
+                .container {
+                    text-align: center;
+                    background: #ffffff;
+                    padding: 30px;
+                    border-radius: 10px;
+                    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+                }
+                h1 {
+                    color: #007bff;
+                }
+                p {
+                    font-size: 18px;
+                    color: #555;
+                }
+                .loader {
+                    margin-top: 20px;
+                    border: 5px solid #f3f3f3;
+                    border-top: 5px solid #007bff;
+                    border-radius: 50%;
+                    width: 50px;
+                    height: 50px;
+                    animation: spin 1s linear infinite;
+                    display: inline-block;
+                }
+                @keyframes spin {
+                    0% { transform: rotate(0deg); }
+                    100% { transform: rotate(360deg); }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1>Please Wait...</h1>
+                <p>Your request is being processed.</p>
+                <div class="loader"></div>
+            </div>
+        </body>
+        </html>
+      `;
 
   return new Response(htmlContent, {
     status: 200,
