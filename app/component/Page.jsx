@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, BlockStack, Select, TextField, Button } from "@shopify/polaris";
 
 const ConditionSettings = () => {
@@ -13,7 +13,6 @@ const ConditionSettings = () => {
   ]);
   const [loading, setLoading] = useState(false);
 
-
   const addCondition = () => {
     setConditions([...conditions, { type: "weight", value: "", discount: "" }]);
   };
@@ -27,23 +26,31 @@ const ConditionSettings = () => {
     newConditions[index][field] = value;
     setConditions(newConditions);
   };
-console.log(conditions , "conditions")
+
+  useEffect(() => {
+    fetch("/api/createConditions")
+      .then((res) => res.json())
+      .then((res) => setConditions(res?.allConditions))
+      .catch((err) => console.log(err));
+  }, []);
+
+  console.log(conditions, "conditions");
   const handleApplyConditions = async () => {
     setLoading(true);
     const formData = new FormData();
     formData.append("conditions", JSON.stringify(conditions));
 
     try {
-      const response = await fetch(`/api/createCondtions`, {
+      const response = await fetch(`/api/createConditions`, {
         method: "POST",
         body: formData,
       });
 
       const result = await response.json();
       if (result.success) {
-   shopify.toast.show(result?.success)
+        shopify.toast.show(result?.success);
       } else {
-        shopify.toast.show({isError: result?.error})
+        shopify.toast.show({ isError: result?.error });
       }
     } catch (error) {
       console.error("Request failed:", error);
@@ -54,8 +61,14 @@ console.log(conditions , "conditions")
 
   return (
     <Card title="Set Conditions for Discounts" sectioned>
-       <div style={{ display:"flex", justifyContent:"end" ,  marginTop: "1rem" }}>
-        <Button variant="primary" loading={loading} onClick={handleApplyConditions}>
+      <div
+        style={{ display: "flex", justifyContent: "end", marginTop: "1rem" }}
+      >
+        <Button
+          variant="primary"
+          loading={loading}
+          onClick={handleApplyConditions}
+        >
           Apply Conditions
         </Button>
       </div>
@@ -68,19 +81,18 @@ console.log(conditions , "conditions")
             onChange={(value) => updateCondition(index, "type", value)}
           />
 
-
           <TextField
             label={
               condition.type === "weight"
                 ? "Weight (kg)"
                 : condition.type === "totalPrice"
-                ? "Total Price ($)"
-                : "Quantity"
+                  ? "Total Price ($)"
+                  : "Quantity"
             }
+            type="number"
             value={condition.value}
             onChange={(value) => updateCondition(index, "value", value)}
           />
-
 
           <TextField
             label="Discount (%)"
@@ -88,7 +100,6 @@ console.log(conditions , "conditions")
             value={condition.discount}
             onChange={(value) => updateCondition(index, "discount", value)}
           />
-
 
           <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
             <Button destructive onClick={() => removeCondition(index)}>
@@ -101,9 +112,6 @@ console.log(conditions , "conditions")
       <Button primary onClick={addCondition}>
         Add Condition
       </Button>
-
-
-
     </Card>
   );
 };

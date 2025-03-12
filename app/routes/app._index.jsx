@@ -39,8 +39,6 @@ import { useState } from "react";
 import prisma from "../db.server";
 
 export const loader = async ({ request }) => {
-  
-
   try {
     const { session, admin } = await authenticate.admin(request);
     if (!session) throw new Error("Session not found");
@@ -87,7 +85,9 @@ export const loader = async ({ request }) => {
     const { data, errors } = await response.json();
     if (errors) {
       console.error("GraphQL Errors:", errors);
-      throw new Response("GraphQL Error: " + JSON.stringify(errors), { status: 500 });
+      throw new Response("GraphQL Error: " + JSON.stringify(errors), {
+        status: 500,
+      });
     }
 
     if (!data?.deliveryProfiles) {
@@ -109,20 +109,20 @@ export const loader = async ({ request }) => {
                   locationGroupsToUpdate: profile?.profileLocationGroups?.map(
                     (group) => ({
                       id: group?.locationGroup?.id ?? "",
-                      zonesToUpdate: (group?.locationGroupZones?.edges || []).map(
-                        (zoneEdge) => ({
-                          id: zoneEdge?.node?.zone?.id ?? "",
-                          methodDefinitionsToCreate: [
-                            {
-                              name: "Buy Now Pay Later",
-                              rateDefinition: {
-                                price: { amount: 0.0, currencyCode: "USD" },
-                              },
+                      zonesToUpdate: (
+                        group?.locationGroupZones?.edges || []
+                      ).map((zoneEdge) => ({
+                        id: zoneEdge?.node?.zone?.id ?? "",
+                        methodDefinitionsToCreate: [
+                          {
+                            name: "Buy Now Pay Later",
+                            rateDefinition: {
+                              price: { amount: 0.0, currencyCode: "USD" },
                             },
-                          ],
-                        })
-                      ),
-                    })
+                          },
+                        ],
+                      })),
+                    }),
                   ),
                 },
               };
@@ -151,7 +151,7 @@ export const loader = async ({ request }) => {
                     userErrors { field message }
                   }
                 }`,
-                { variables:variables }
+                { variables: variables },
               );
 
               if (!mutationResponse.ok) {
@@ -165,16 +165,16 @@ export const loader = async ({ request }) => {
                 throw new Error("GraphQL Mutation Error");
               }
 
-
-
               const newMethodIds =
                 responseData?.data?.deliveryProfileUpdate?.profile?.profileLocationGroups?.flatMap(
                   (group) =>
                     group?.locationGroupZones?.edges?.flatMap((zone) =>
                       zone.node.methodDefinitions.edges
-                        .filter((edge) => edge.node.name === "Buy Now Pay Later")
-                        .map((edge) => edge.node.id)
-                    )
+                        .filter(
+                          (edge) => edge.node.name === "Buy Now Pay Later",
+                        )
+                        .map((edge) => edge.node.id),
+                    ),
                 ) ?? [];
 
               newlyCreatedMethodIds.push(...newMethodIds);
@@ -187,10 +187,8 @@ export const loader = async ({ request }) => {
               console.error("Error updating profile:", mutationError.message);
               return { success: false, error: mutationError.message };
             }
-          })
+          }),
         );
-
-
 
         if (newlyCreatedMethodIds.length > 0 && existingMethodSetup?.id) {
           await prisma.session.update({
@@ -208,7 +206,6 @@ export const loader = async ({ request }) => {
       };
 
       const results = await updateProfiles(profilesData?.map((p) => p?.node));
-
 
       return json({
         message: "Initial Shipping Method Setup Completed",
@@ -232,7 +229,6 @@ export const loader = async ({ request }) => {
     });
   }
 };
-
 
 // export const action = async ({ request }) => {
 //   const { session, admin } = await authenticate.admin(request);
@@ -500,7 +496,6 @@ export const action = async ({ request }) => {
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
 
-
   let profiles = [];
   try {
     profiles = JSON.parse(selectedProfile || "[]");
@@ -513,8 +508,6 @@ export const action = async ({ request }) => {
       { status: 400 },
     );
   }
-
-
 
   const updateProfiles = async (profilesToUpdate) => {
     return await Promise.all(
@@ -600,7 +593,6 @@ export const action = async ({ request }) => {
           },
         };
 
-
         try {
           const data = await admin.graphql(
             `#graphql
@@ -627,7 +619,6 @@ export const action = async ({ request }) => {
                 data?.errors || data?.data?.deliveryProfileUpdate?.userErrors,
             };
           } else {
-
             return {
               success: true,
               profile: data?.data?.deliveryProfileUpdate?.profile,
@@ -673,7 +664,6 @@ export const action = async ({ request }) => {
       const profilesData = (await profilesResponse.json())?.data
         ?.deliveryProfiles?.edges;
 
-
       if (profilesData?.length === 0) {
         console.warn("No delivery profiles found in Shopify.");
         return json(
@@ -681,8 +671,6 @@ export const action = async ({ request }) => {
           { status: 404 },
         );
       }
-
-
 
       return json({
         message: "SuccessFully Added",
@@ -733,7 +721,6 @@ export default function Index() {
         (profile) => profile.node?.profileLocationGroups,
       ) || [];
 
-
     var allZones = profileLocationGroups.flatMap(
       (group) =>
         group?.locationGroupZones?.edges?.map((zoneEdge) => ({
@@ -747,15 +734,13 @@ export default function Index() {
     );
   }
 
-
-
   const [active, setActive] = useState(false);
 
   useEffect(() => {
     if (deliveryProfiles) {
       setProfiles(deliveryProfiles?.edges);
 
-      deliveryProfiles?.edges?.map((item) => {
+      deliveryProfiles?.edges?.forEach((item) => {
         setProfilesData(item?.node?.profileLocationGroups);
       });
     }
@@ -824,7 +809,6 @@ export default function Index() {
           paddingRight: "1rem",
         }}
       >
-
         <div style={{ marginLeft: "1rem", flexGrow: 1 }}>
           <Text variant="headingLg" as="p">
             Marchant Deshboard
@@ -976,14 +960,11 @@ export default function Index() {
                     placeholder="eg: Buy now Ship later"
                     label="Name of shipping method"
                   />
-
                 </BlockStack>
 
-  <div style={{marginTop:"2rem"}} >
-
-              <ConditionSettings/>
-  </div>
-
+                <div style={{ marginTop: "2rem" }}>
+                  <ConditionSettings />
+                </div>
               </Card>
             </InlineGrid>
 
@@ -1055,7 +1036,6 @@ export default function Index() {
             </TextContainer>
           </Modal.Section>
         </Modal>
-
       </Page>
     </>
   );

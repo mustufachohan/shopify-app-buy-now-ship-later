@@ -1,55 +1,56 @@
 import { redirect } from "@remix-run/node";
-import prisma from "../db.server";
+import prisma from "../db.server.js";
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
 
-  const conditions = await prisma.condition.findMany();
+  const session = await prisma.session.findFirst({ where: { shop } });
+  const conditions = await prisma.condition.findMany({
+    where: { userId: session.id },
+  });
   console.log(conditions, "conditions");
 
-  const session = await prisma.session.findFirst({ where: { shop } });
   const { accessToken } = session;
 
   const query = `
               query {
-  orders(first: 250, query: "customer_id:${customerId} AND tag:\"Shipping Pending\"") {
-    edges {
-      node {
-        name
-        id
-        lineItems(first: 250) {
+        orders(first: 250, query: "customer_id:${customerId} AND tag:\"Shipping Pending\"") {
           edges {
             node {
               name
               id
-              quantity
-              variant {
-                price
-                id
-                title
-              }
-            }
-          }
-        }
-        shippingLines(first: 250) {
-          edges {
-            node {
-              title
-              originalPriceSet {
-                shopMoney {
-                  amount
+              lineItems(first: 250) {
+                edges {
+                  node {
+                    name
+                    id
+                    quantity
+                    variant {
+                      price
+                      id
+                      title
+                    }
+                  }
                 }
               }
+              shippingLines(first: 250) {
+                edges {
+                  node {
+                    title
+                    originalPriceSet {
+                      shopMoney {
+                        amount
+                      }
+                    }
+                  }
+                }
+              }
+              totalWeight
+              currentTotalWeight
             }
           }
         }
-        totalWeight
-        currentTotalWeight
       }
-    }
-  }
-}
-
       `;
 
   try {
@@ -80,9 +81,10 @@ export const loader = async ({ request, params }) => {
       (sum, order) => sum + (parseFloat(order.node?.totalWeight) || 0),
       0,
     );
-const allShippinglines = edges?.flatMap((order) => order?.node?.shippingLines?.edges || [])
-?.map((item) => item?.node);
-console.log(JSON.stringify(allShippinglines , null , 2));
+    const allShippinglines = edges
+      ?.flatMap((order) => order?.node?.shippingLines?.edges || [])
+      ?.map((item) => item?.node);
+    console.log(JSON.stringify(allShippinglines, null, 2));
 
     const currentTotalWeight = edges.reduce(
       (sum, order) => sum + (parseFloat(order.node?.currentTotalWeight) || 0),
@@ -99,35 +101,45 @@ console.log(JSON.stringify(allShippinglines , null , 2));
       0,
     );
 
-    const calculateShippingFee = (weight, totalPrice, quantity) => {
-      return conditions.map((condition) => {
+    const calculateShippingFee = (weight, totalPrice, quantity, conditions) => {
+      // Sort conditions by priority (ascending order)
+      const sortedConditions = [...conditions].sort(
+        (a, b) => a.priority - b.priority,
+      );
+
+      let discountAmount = 0;
+      let appliedCondition = null;
+
+      for (const condition of sortedConditions) {
         let discountPercentage = condition.discount / 100;
-        let discountAmount = 0;
 
-        if (condition.type === "totalPrice") {
-          if (condition.value === totalPrice) {
-            discountAmount = totalPrice * discountPercentage;
-          }
-        } else if (condition.type === "weight") {
-          if (condition.value === weight) {
-            discountAmount = weight * discountPercentage;
-          }
-        } else if (condition.type === "quantity") {
-          if (condition.value === quantity) {
-            discountAmount = quantity * discountPercentage;
-          }
+        if (condition.type === "totalPrice" && condition.value === totalPrice) {
+          discountAmount = totalPrice * discountPercentage;
+          appliedCondition = condition;
+          break; // Stop processing after applying the highest-priority condition
         }
+        if (condition.type === "weight" && condition.value === weight) {
+          discountAmount = weight * discountPercentage;
+          appliedCondition = condition;
+          break;
+        }
+        if (condition.type === "quantity" && condition.value === quantity) {
+          discountAmount = quantity * discountPercentage;
+          appliedCondition = condition;
+          break;
+        }
+      }
 
-        const shippingFee = weight + totalPrice + quantity - discountAmount;
+      const shippingFee = weight + totalPrice + quantity - discountAmount;
 
-        return {
-          id: condition.id,
-          type: condition.type,
-          discountApplied: discountAmount,
-          finalShippingFee: shippingFee,
-        };
-      });
+      return {
+        appliedConditionId: appliedCondition ? appliedCondition.id : null,
+        appliedConditionType: appliedCondition ? appliedCondition.type : null,
+        discountApplied: discountAmount,
+        finalShippingFee: shippingFee,
+      };
     };
+
     const shippingFee = calculateShippingFee(
       totalWeight,
       totalPrice,
@@ -177,7 +189,7 @@ console.log(JSON.stringify(allShippinglines , null , 2));
       mutation {
         productCreate(input: {
           title: "Shipping For ${orders} Orders ",
-          tags: ["${orders}", "${customerId}"]
+          tags: ["${orders}", "${customerId}", "temporary_product"]
         }) {
           product {
             id

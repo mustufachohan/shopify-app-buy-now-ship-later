@@ -1,26 +1,15 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
+application_url = "https://story-stan-tcp-functioning.trycloudflare.com"
+embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
-application_url = "https://medicaid-cars-fifty-wrote.trycloudflare.com"
-embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
 dev_store_url = "test-store-0065.myshopify.com"
 include_config_on_deploy = true
-
-[access_scopes]
-# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_assigned_fulfillment_orders,read_fulfillments,read_orders,read_products,write_fulfillments,write_orders,write_products,write_shipping,write_themes,read_customers,write_customers,write_publications , read_locations , write_inventory , customer_read_customers"
-
-[auth]
-redirect_urls = [
-  "https://medicaid-cars-fifty-wrote.trycloudflare.com/auth/callback",
-  "https://medicaid-cars-fifty-wrote.trycloudflare.com/auth/shopify/callback",
-  "https://medicaid-cars-fifty-wrote.trycloudflare.com/api/auth/callback"
-]
 
 [webhooks]
 api_version = "2025-01"
@@ -32,6 +21,17 @@ api_version = "2025-01"
   [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
   uri = "/webhooks/app/uninstalled"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customers,read_fulfillments,read_locations,read_orders,read_products,write_customers,write_fulfillments,write_inventory,write_orders,write_products,write_publications,write_shipping,write_themes"
+
+[auth]
+redirect_urls = [
+  "https://story-stan-tcp-functioning.trycloudflare.com/auth/callback",
+  "https://story-stan-tcp-functioning.trycloudflare.com/auth/shopify/callback",
+  "https://story-stan-tcp-functioning.trycloudflare.com/api/auth/callback"
+]
 
 [pos]
 embedded = false

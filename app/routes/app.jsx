@@ -1,4 +1,10 @@
-import { json, Link, Outlet, useLoaderData, useRouteError } from "@remix-run/react";
+import {
+  json,
+  Link,
+  Outlet,
+  useLoaderData,
+  useRouteError,
+} from "@remix-run/react";
 import { boundary } from "@shopify/shopify-app-remix/server";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
@@ -10,25 +16,20 @@ import prisma from "../db.server";
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }) => {
-
   const apiKey = process.env.SHOPIFY_API_KEY || "";
 
   try {
-
     const { session, admin } = await authenticate.admin(request);
     if (!session) throw new Error("Session not found");
 
     const { shop } = session;
     console.log(shop);
 
-
     const existingMethodSetup = await prisma?.shippingMethodSetup?.findFirst({
-      where: { shop }
+      where: { shop },
     });
 
-
     if (!existingMethodSetup) {
-
       const queryProfiles = `#graphql
         query GetDeliveryProfiles {
           deliveryProfiles(first: 10) {
@@ -48,8 +49,8 @@ export const loader = async ({ request }) => {
         }`;
 
       const profilesResponse = await admin.graphql(queryProfiles);
-      const profilesData = (await profilesResponse.json())?.data?.deliveryProfiles?.edges;
-
+      const profilesData = (await profilesResponse.json())?.data
+        ?.deliveryProfiles?.edges;
 
       // const updateProfiles = async (profilesToUpdate) => {
       //   const newlyCreatedMethodIds = [];
@@ -122,7 +123,6 @@ export const loader = async ({ request }) => {
 
       //       const response = await data.json();
 
-
       //       if (response?.data?.deliveryProfileUpdate?.profile) {
       //         const newMethodIds = response.data.deliveryProfileUpdate.profile.profileLocationGroups
       //           .flatMap(group =>
@@ -143,7 +143,6 @@ export const loader = async ({ request }) => {
       //     })
       //   );
 
-
       //   if (newlyCreatedMethodIds.length > 0) {
       //     await prisma.shippingMethodSetup.create({
       //       data: {
@@ -157,34 +156,30 @@ export const loader = async ({ request }) => {
       //   return updateResults;
       // };
 
-
       // const results = await updateProfiles(profilesData?.map((p) => p.node));
 
       return json({
         apiKey,
         message: "Initial Shipping Method Setup Completed",
         success: true,
-
       });
     }
-
 
     return json({
       apiKey,
       message: "Shipping Method Setup Already Exists",
-      success: false
+      success: false,
     });
   } catch (error) {
-    console.error("Loader error:", error?.message)
+    console.error("Loader error:", error?.message);
     return json({
       apiKey,
       message: "Error in Setup",
       success: false,
-      error: error.message
+      error: error.message,
     });
   }
 };
-
 
 export default function App() {
   const { apiKey } = useLoaderData();
@@ -195,12 +190,14 @@ export default function App() {
         <Link to="/app" rel="home">
           Home
         </Link>
+        <Link to="/app/settings">
+          Settings
+        </Link>
       </NavMenu>
       <Outlet />
     </AppProvider>
   );
 }
-
 
 export function ErrorBoundary() {
   return boundary.error(useRouteError());

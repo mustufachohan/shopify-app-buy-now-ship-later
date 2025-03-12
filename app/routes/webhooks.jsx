@@ -1,5 +1,6 @@
 import { redirect } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
+import prisma from "../db.server.js";
 
 export const action = async ({ request }) => {
   try {
@@ -20,6 +21,7 @@ export const action = async ({ request }) => {
     const customerId = payload?.customer?.admin_graphql_api_id;
     const onlyCustomerId = payload?.customer?.id;
     const customerEmail = payload?.customer?.email;
+    const { methodName } = await prisma.session.findFirst({ where: { shop } });
     console.log(orderStatus);
 
     if (orderStatus !== undefined) {
@@ -61,17 +63,17 @@ export const action = async ({ request }) => {
           mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
           `;
         const removeTagsMutation = `
-      mutation RemoveTagsFromOrder($id: ID!, $tags: [String!]!) {
-        tagsRemove(id: $id, tags: $tags) {
-          node {
-            id
+          mutation RemoveTagsFromOrder($id: ID!, $tags: [String!]!) {
+            tagsRemove(id: $id, tags: $tags) {
+              node {
+                id
+              }
+              userErrors {
+                message
+              }
+            }
           }
-          userErrors {
-            message
-          }
-        }
-      }
-    `;
+        `;
         for (const order of allORders) {
           const orderId = order?.node?.id;
 
@@ -205,7 +207,7 @@ export const action = async ({ request }) => {
       // const Shop = await SHopName.json();
       // const shopName = Shop?.data?.shop?.name;
 
-      if (shippingType === "Buy now Ship Later") {
+      if (shippingType === methodName) {
         const tagResponse = await admin.graphql(
           ` #graphql
                 mutation AddOrderTag($id: ID!, $tags: [String!]!) {
@@ -248,7 +250,7 @@ export const action = async ({ request }) => {
 
       console.log(shippingType, "shippingType");
 
-      if (shippingType === "Buy now Ship Later") {
+      if (shippingType === methodName) {
         if (!orderStatus) {
           const shopEmailQuery = `
         query GetShopEmail {
@@ -287,8 +289,6 @@ export const action = async ({ request }) => {
           const data = await api.json();
           var url = await data?.redirectTo;
           console.log(await data?.redirectTo, "redirectURL");
-
-
 
           const Initemail = await admin.graphql(
             `#graphql

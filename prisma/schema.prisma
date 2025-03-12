@@ -14,10 +14,10 @@ datasource db {
 }
 
 model Session {
-  id                 String    @id
-  shop               String    @unique
+  id                 String      @id
+  shop               String      @unique
   state              String
-  isOnline           Boolean   @default(false)
+  isOnline           Boolean     @default(false)
   scope              String?
   expires            DateTime?
   accessToken        String
@@ -25,21 +25,23 @@ model Session {
   firstName          String?
   lastName           String?
   email              String?
-  accountOwner       Boolean   @default(false)
+  accountOwner       Boolean     @default(false)
   locale             String?
-  methodDefinitionId String? @db.LongText
-  setupCompleted     Boolean   @default(true)
-  collaborator       Boolean?  @default(false)
-  emailVerified      Boolean?  @default(false)
-  conditions Condition[]
+  methodDefinitionId String?     @db.LongText
+  methodName         String?
+  setupCompleted     Boolean     @default(true)
+  collaborator       Boolean?    @default(false)
+  emailVerified      Boolean?    @default(false)
+  conditions         Condition[]
 }
 
 model Condition {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   type      String
   value     Float
   discount  Float
+  priority  Int
   userId    String
-  user      Session    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 }
