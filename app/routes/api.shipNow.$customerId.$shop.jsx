@@ -3,18 +3,18 @@ import prisma from "../db.server.js";
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
-
+  let shippingFee;
   const session = await prisma.session.findFirst({ where: { shop } });
-  const conditions = await prisma.condition.findMany({
-    where: { userId: session.id },
-  });
-  console.log(conditions, "conditions");
+  // const conditions = await prisma.condition.findMany({
+  //   where: { userId: session.id },
+  // });
+  // console.log(conditions, "conditions");
 
   const { accessToken } = session;
 
   const query = `
               query {
-        orders(first: 250, query: "customer_id:${customerId} AND tag:\"Shipping Pending\"") {
+        orders(first: 250, query: "customer_id:${Number(customerId)} AND tag:'Shipping Pending'") {
           edges {
             node {
               name
@@ -101,49 +101,76 @@ export const loader = async ({ request, params }) => {
       0,
     );
 
-    const calculateShippingFee = (weight, totalPrice, quantity, conditions) => {
-      // Sort conditions by priority (ascending order)
-      const sortedConditions = [...conditions].sort(
-        (a, b) => a.priority - b.priority,
-      );
+    const calculateShippingFee = async (
+      weight,
+      totalPrice,
+      quantity,
+      ordersCount,
+    ) => {
+      const baseShippingFee = session.baseShippingCharges;
+      console.log("totalPrice", totalPrice);
+      console.log("weight", weight);
+      console.log("quantity", quantity);
+      // console.log("ordersCount", ordersCount);
 
-      let discountAmount = 0;
-      let appliedCondition = null;
+      const conditions = await prisma.condition.findMany({
+        where: { userId: session.id },
+      });
 
-      for (const condition of sortedConditions) {
-        let discountPercentage = condition.discount / 100;
+      console.log({ conditions });
 
-        if (condition.type === "totalPrice" && condition.value === totalPrice) {
-          discountAmount = totalPrice * discountPercentage;
-          appliedCondition = condition;
-          break; // Stop processing after applying the highest-priority condition
+      if (conditions.length) {
+        // Sort conditions by priority (ascending)
+        const sortedConditions = [...conditions].sort(
+          (a, b) => a.priority - b.priority,
+        );
+
+        let discountAmount = 0;
+        let appliedCondition = null;
+
+        for (const condition of sortedConditions) {
+          if (
+            condition.type === "totalPrice" &&
+            totalPrice >= condition.value
+          ) {
+            discountAmount = condition.discount;
+            appliedCondition = condition;
+            break; // Stop after the highest-priority matching condition
+          }
+          if (condition.type === "weight" && weight >= condition.value) {
+            discountAmount = condition.discount;
+            appliedCondition = condition;
+            break;
+          }
+          if (condition.type === "quantity" && quantity >= condition.value) {
+            discountAmount = condition.discount;
+            appliedCondition = condition;
+            break;
+          }
         }
-        if (condition.type === "weight" && condition.value === weight) {
-          discountAmount = weight * discountPercentage;
-          appliedCondition = condition;
-          break;
-        }
-        if (condition.type === "quantity" && condition.value === quantity) {
-          discountAmount = quantity * discountPercentage;
-          appliedCondition = condition;
-          break;
-        }
+
+        console.log("Applied Condition:", appliedCondition);
+        console.log("Discount Amount:", discountAmount);
+
+        // Apply discount: Reduce by percentage, but never go negative
+        const discountedShippingFee =
+          baseShippingFee * (1 - discountAmount / 100);
+
+        // Multiply by number of orders
+        const totalShippingFee = Math.max(0, discountedShippingFee);
+
+        return totalShippingFee;
       }
 
-      const shippingFee = weight + totalPrice + quantity - discountAmount;
-
-      return {
-        appliedConditionId: appliedCondition ? appliedCondition.id : null,
-        appliedConditionType: appliedCondition ? appliedCondition.type : null,
-        discountApplied: discountAmount,
-        finalShippingFee: shippingFee,
-      };
+      // No condition met, return base price per order multiplied by orders count
+      return baseShippingFee;
     };
 
-    const shippingFee = calculateShippingFee(
+    shippingFee = await calculateShippingFee(
       totalWeight,
       totalPrice,
       totalQuantity,
+      orders,
     );
     console.log(shippingFee, "shippingFee");
   } catch (err) {
@@ -227,7 +254,7 @@ export const loader = async ({ request, params }) => {
         mutation {
           productVariantsBulkCreate(productId: "${productId}", variants: [
             {
-              price: 19.99
+              price: ${Number(shippingFee)}
       optionValues: [
               { name: "Default", optionName: "Title" }
             ]
@@ -489,18 +516,12 @@ export const loader = async ({ request, params }) => {
       const PRice = data;
 
       if (id) {
-        return new Response(
-          JSON.stringify({
-            redirectTo: `https://${shop}?variantId=${id.split("/").pop()}&action="buynow"`,
-          }),
-          {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "Access-Control-Allow-Origin": "*",
-            },
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`,
           },
-        );
+        });
       } else {
         return new Response("Did not get the Id");
       }
@@ -549,18 +570,12 @@ export const loader = async ({ request, params }) => {
       console.log(err.data.message, "error");
     }
 
-    return new Response(
-      JSON.stringify({
-        redirectTo: `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action="buynow"`,
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Access-Control-Allow-Origin": "*",
-        },
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`,
       },
-    );
+    });
   }
 
   const htmlContent = `

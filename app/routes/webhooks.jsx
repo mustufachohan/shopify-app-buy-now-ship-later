@@ -207,6 +207,9 @@ export const action = async ({ request }) => {
       // const Shop = await SHopName.json();
       // const shopName = Shop?.data?.shop?.name;
 
+      console.log(shippingType, methodName);
+      console.log("Custom shipping method used", shippingType === methodName);
+
       if (shippingType === methodName) {
         const tagResponse = await admin.graphql(
           ` #graphql
@@ -277,18 +280,20 @@ export const action = async ({ request }) => {
             console.log(err, "err");
           }
 
-          const api = await fetch(
-            `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`,
-            {
-              method: "GET",
-              headers: {
-                "Content-Type": "application/json",
-              },
-            },
-          );
-          const data = await api.json();
-          var url = await data?.redirectTo;
-          console.log(await data?.redirectTo, "redirectURL");
+          // const api = await fetch(
+          //   `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`,
+          //   {
+          //     method: "GET",
+          //     headers: {
+          //       "Content-Type": "application/json",
+          //     },
+          //   },
+          // );
+          // const data = await api.json();
+          // var url = await data?.redirectTo;
+          // console.log(await data?.redirectTo, "redirectURL");
+
+          const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
 
           const Initemail = await admin.graphql(
             `#graphql
@@ -311,74 +316,74 @@ export const action = async ({ request }) => {
                   from: "Your Store <developers@qfnetwork.org>",
                   subject: "Welcome to Our Store",
                   customMessage: `<!DOCTYPE html>
-  <html>
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pending Shipping Orders</title>
-    <style>
-      body {
-        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-        background-color: #f9f9f9;
-        margin: 0;
-        padding: 0;
-        color: #333;
-      }
-      .container {
-        max-width: 600px;
-        margin: 40px auto;
-        background: #ffffff;
-        padding: 30px;
-        border-radius: 10px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-        text-align: center;
-      }
-      h2 {
-        color: #222;
-        font-size: 24px;
-        margin-bottom: 20px;
-      }
-      p {
-        font-size: 16px;
-        color: #555;
-        line-height: 1.6;
-      }
-      .btn {
-        display: inline-block;
-        padding: 14px 28px;
-        font-size: 16px;
-        color: #fff;
-        background-color: #0077cc;
-        text-decoration: none;
-        border-radius: 5px;
-        margin-top: 20px;
-        transition: background-color 0.3s ease, transform 0.3s ease;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-      }
-      .btn:hover {
-        background-color: #005fa3;
-        transform: translateY(-2px);
-      }
-      .footer {
-        margin-top: 30px;
-        font-size: 14px;
-        color: #888;
-      }
-    </style>
-  </head>
-  <body>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Pending Shipping Orders</title>
+          <style>
+            body {
+              font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+              background-color: #f9f9f9;
+              margin: 0;
+              padding: 0;
+              color: #333;
+            }
+            .container {
+              max-width: 600px;
+              margin: 40px auto;
+              background: #ffffff;
+              padding: 30px;
+              border-radius: 10px;
+              box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+              text-align: center;
+            }
+            h2 {
+              color: #222;
+              font-size: 24px;
+              margin-bottom: 20px;
+            }
+            p {
+              font-size: 16px;
+              color: #555;
+              line-height: 1.6;
+            }
+            .btn {
+              display: inline-block;
+              padding: 14px 28px;
+              font-size: 16px;
+              color: #fff;
+              background-color: #0077cc;
+              text-decoration: none;
+              border-radius: 5px;
+              margin-top: 20px;
+              transition: background-color 0.3s ease, transform 0.3s ease;
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            }
+            .btn:hover {
+              background-color: #005fa3;
+              transform: translateY(-2px);
+            }
+            .footer {
+              margin-top: 30px;
+              font-size: 14px;
+              color: #888;
+            }
+          </style>
+        </head>
+        <body>
 
-  <div class="container">
-    <h2>Shipping Orders Pending</h2>
-    <p> You have <strong>${orderLenght + 1}</strong> Pending Confirmation.</p>
+        <div class="container">
+          <h2>Shipping Orders Pending</h2>
+          <p> You have <strong>${orderLenght + 1}</strong> Pending Confirmation.</p>
 
-    <a href="${url}"  style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP PENDING ORDERS NOW </a>
+          <a href="${url}"  style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP PENDING ORDERS NOW </a>
 
-    <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>. Or want see the orders go with this link  <a href="${shop}/pages/customer-orders"> ${shop}/pages/customer-orders </a>  </p>
-  </div>
+          <p class="footer">If you need assistance, please reach out to our support team at <a href="mailto:${emails}">${emails}</a>. Or want see the orders go with this link  <a href="${shop}/pages/customer-orders"> ${shop}/pages/customer-orders </a>  </p>
+        </div>
 
-  </body>
-  </html>
+        </body>
+        </html>
 
       `,
                 },

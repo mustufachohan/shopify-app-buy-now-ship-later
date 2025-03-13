@@ -29,6 +29,7 @@ import {
   Popover,
   ActionList,
   Banner,
+  Tooltip,
 } from "@shopify/polaris";
 import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server.js";
@@ -36,6 +37,7 @@ import {
   CreditCardCancelIcon,
   DuplicateIcon,
   DeleteIcon,
+  AlertCircleIcon,
   ArchiveIcon,
 } from "@shopify/polaris-icons";
 import ConditionSettings from "../component/Page.jsx";
@@ -99,129 +101,11 @@ export const loader = async ({ request }) => {
       throw new Response("No delivery profiles found", { status: 404 });
     }
 
-    // const profilesData = data.deliveryProfiles.edges;
-
-    // if (!existingMethodSetup?.methodDefinitionId) {
-    //   const updateProfiles = async (profilesToUpdate) => {
-    //     const newlyCreatedMethodIds = [];
-
-    //     const updateResults = await Promise.all(
-    //       profilesToUpdate?.map(async (profile) => {
-    //         try {
-    //           const variables = {
-    //             id: profile?.id ?? "",
-    //             profile: {
-    //               locationGroupsToUpdate: profile?.profileLocationGroups?.map(
-    //                 (group) => ({
-    //                   id: group?.locationGroup?.id ?? "",
-    //                   zonesToUpdate: (
-    //                     group?.locationGroupZones?.edges || []
-    //                   ).map((zoneEdge) => ({
-    //                     id: zoneEdge?.node?.zone?.id ?? "",
-    //                     methodDefinitionsToCreate: [
-    //                       {
-    //                         name: "Buy Now Pay Later",
-    //                         rateDefinition: {
-    //                           price: { amount: 0.0, currencyCode: "USD" },
-    //                         },
-    //                       },
-    //                     ],
-    //                   })),
-    //                 }),
-    //               ),
-    //             },
-    //           };
-
-    //           const mutationResponse = await admin.graphql(
-    //             `mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-    //               deliveryProfileUpdate(id: $id, profile: $profile) {
-    //                 profile {
-    //                   id
-    //                   name
-    //                   profileLocationGroups {
-    //                     locationGroupZones(first: 10) {
-    //                       edges {
-    //                         node {
-    //                           zone { id name }
-    //                           methodDefinitions(first: 250) {
-    //                             edges {
-    //                               node { id name rateProvider { __typename } }
-    //                             }
-    //                           }
-    //                         }
-    //                       }
-    //                     }
-    //                   }
-    //                 }
-    //                 userErrors { field message }
-    //               }
-    //             }`,
-    //             { variables: variables },
-    //           );
-
-    //           if (!mutationResponse.ok) {
-    //             console.error("GraphQL Mutation Failed:", mutationResponse);
-    //             throw new Error("Failed to update delivery profile");
-    //           }
-
-    //           const responseData = await mutationResponse.json();
-    //           if (responseData?.errors) {
-    //             console.error("GraphQL Mutation Errors:", responseData.errors);
-    //             throw new Error("GraphQL Mutation Error");
-    //           }
-
-    //           const newMethodIds =
-    //             responseData?.data?.deliveryProfileUpdate?.profile?.profileLocationGroups?.flatMap(
-    //               (group) =>
-    //                 group?.locationGroupZones?.edges?.flatMap((zone) =>
-    //                   zone.node.methodDefinitions.edges
-    //                     .filter(
-    //                       (edge) => edge.node.name === "Buy Now Pay Later",
-    //                     )
-    //                     .map((edge) => edge.node.id),
-    //                 ),
-    //             ) ?? [];
-
-    //           newlyCreatedMethodIds.push(...newMethodIds);
-
-    //           return {
-    //             success: true,
-    //             profile: responseData?.data?.deliveryProfileUpdate?.profile,
-    //           };
-    //         } catch (mutationError) {
-    //           console.error("Error updating profile:", mutationError.message);
-    //           return { success: false, error: mutationError.message };
-    //         }
-    //       }),
-    //     );
-
-    //     if (newlyCreatedMethodIds.length > 0 && existingMethodSetup?.id) {
-    //       await prisma.session.update({
-    //         where: { id: existingMethodSetup.id },
-    //         data: {
-    //           methodDefinitionId: newlyCreatedMethodIds[0],
-    //           setupCompleted: true,
-    //         },
-    //       });
-    //     } else {
-    //       console.error("No new method IDs found, skipping Prisma update");
-    //     }
-
-    //     return updateResults;
-    //   };
-
-    //   const results = await updateProfiles(profilesData?.map((p) => p?.node));
-
-    //   return json({
-    //     message: "Initial Shipping Method Setup Completed",
-    //     success: true,
-    //     results,
-    //     deliveryProfiles: data.deliveryProfiles,
-    //   });
-    // }
-
     return json({
-      isConfigured: Boolean(sessionData.methodName),
+      isConfigured: Boolean(
+        sessionData.methodName && sessionData.baseShippingCharges,
+      ),
+      baseShippingCharges: sessionData.baseShippingCharges,
       methodName: sessionData.methodName,
       deliveryProfiles: data.deliveryProfiles,
     });
@@ -235,270 +119,12 @@ export const loader = async ({ request }) => {
   }
 };
 
-// export const action = async ({ request }) => {
-//   const { session, admin } = await authenticate.admin(request);
-//   const formData = await request.formData();
-//   const shippingMethod = formData.get("ShippingMethodName");
-//   const selectedProfile = formData.get("selectedProfile");
-// console.log(selectedProfile);
-
-//   let profiles = [];
-
-//   profiles = JSON.parse(selectedProfile || "[]");
-//   try {
-//     if (!Array.isArray(profiles)) {
-//       throw new Error("Parsed selectedProfile is not an array.");
-//     }
-//   } catch (error) {
-//     console.error("Invalid JSON in selectedProfile:", selectedProfile, error);
-//     return json({ success: false, error: "Invalid selected profile format" }, { status: 400 });
-//   }
-
-//   console.log("Parsed Profiles:", profiles);
-
-//     try {
-
-//         const results = await Promise.all(
-//           profiles?.map(async (profile) => {
-//             if (!profile?.profileLocationGroups) {
-//               console.error("Missing profileLocationGroups for profile:", profile);
-//               return null;
-//             }
-
-//             const variables = {
-//               id: profile?.id,
-//               profile: {
-//                 locationGroupsToUpdate: profile?.profileLocationGroups?.map((group) => ({
-//                   id: group?.locationGroup?.id,
-//                   zonesToUpdate: (group?.locationGroupZones?.edges || []).map((zoneEdge) => ({
-//                     id: zoneEdge?.node?.zone?.id,
-//                     methodDefinitionsToCreate: [
-//                       {
-//                         name: shippingMethod,
-//                         rateDefinition: {
-//                           price: { amount: 0.0, currencyCode: "USD" },
-//                         },
-//                       },
-//                     ],
-//                   })),
-//                 })),
-//               },
-//             };
-
-//             console.log("Mutation Variables:", JSON.stringify(variables, null, 2));
-
-//             try {
-//               const data = await admin.graphql(
-//                 `#graphql
-//                 mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-//                   deliveryProfileUpdate(id: $id, profile: $profile) {
-//                     profile {
-//                       id
-//                       name
-//                     }
-//                     userErrors {
-//                       field
-//                       message
-//                     }
-//                   }
-//                 }
-//                 `,
-//                 {variables:variables}
-//               );
-
-//               if (data?.errors || (data?.data?.deliveryProfileUpdate?.userErrors?.length > 0)) {
-//                 console.error("Mutation Errors:", data?.errors || data?.data?.deliveryProfileUpdate?.userErrors);
-//                 return { success: false, errors: data?.errors || data?.data?.deliveryProfileUpdate?.userErrors };
-//               } else {
-//                 console.log("Updated Profile:", data);
-//                 return { success: true, profile: data?.data?.deliveryProfileUpdate?.profile };
-//               }
-//             } catch (error) {
-//               console.error("Error updating profile:", profile?.id, error);
-//               return { success: false, error: error?.message };
-//             }
-//           })
-//         );
-
-//         return json({ success: true, results });
-//       } catch (error) {
-//         console.error("Error updating profiles:", error);
-//         return json({ success: false, error: error.message }, { status: 500 });
-//       }
-
-//   console.log("No profiles provided. Fetching profiles...");
-
-//   const queryProfiles = `#graphql
-//     query GetDeliveryProfiles {
-//       deliveryProfiles(first: 10) {
-//         edges {
-//           node {
-//             id name
-//             profileLocationGroups {
-//               locationGroup { id }
-//               locationGroupZones(first: 10) {
-//                 edges { node { zone { id name } } }
-//               }
-//             }
-//           }
-//         }
-//       }
-//     }`;
-
-//   try {
-//     const profilesResponse = await admin.graphql(queryProfiles);
-//     const profilesData = profilesResponse?.data?.deliveryProfiles?.edges || [];
-
-//     // **Check if profiles exist before proceeding**
-//     if (profilesData.length === 0) {
-//       console.warn("No delivery profiles found in Shopify.");
-//       return json({ success: false, error: "No delivery profiles found" }, { status: 404 });
-//     }
-
-//     console.log("Fetched Profiles from Shopify:", profilesData);
-
-//     const results = await Promise.all(
-//       profilesData.map(async (profile) => {
-//         const variables = {
-//           id: profile.node.id,
-//           profile: {
-//             locationGroupsToUpdate: profile.node.profileLocationGroups.map((group) => ({
-//               id: group.locationGroup.id,
-//               zonesToUpdate: group.locationGroupZones.edges.map((zoneEdge) => ({
-//                 id: zoneEdge.node.zone.id,
-//                 methodDefinitionsToCreate: [
-//                   {
-//                     name: shippingMethod,
-//                     rateDefinition: { price: { amount: 5.0, currencyCode: "USD" } },
-//                   },
-//                 ],
-//               })),
-//             })),
-//           },
-//         };
-
-//         console.log("Updating Profile:", JSON.stringify(variables, null, 2));
-
-//         try {
-//           const updateResponse = await admin.graphql(
-//             `#graphql
-//             mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-//               deliveryProfileUpdate(id: $id, profile: $profile) {
-//                 profile { id name }
-//                 userErrors { field message }
-//               }
-//             }`,
-//             { variables : variables }
-//           );
-
-//           if (updateResponse.errors || updateResponse?.data?.deliveryProfileUpdate?.userErrors?.length > 0) {
-//             console.error("Update Errors:", updateResponse.errors || updateResponse.data.deliveryProfileUpdate.userErrors);
-//             return { success: false, errors: updateResponse.errors || updateResponse.data.deliveryProfileUpdate.userErrors };
-//           } else {
-//             console.log("Updated Profile:", updateResponse.data.deliveryProfileUpdate.profile);
-//             return { success: true, profile: updateResponse.data.deliveryProfileUpdate.profile };
-//           }
-//         } catch (error) {
-//           console.error("Error updating profile:", profile.node.id, error);
-//           return { success: false, error: error.message };
-//         }
-//       })
-//     );
-
-//     return json({ success: true, results });
-//   } catch (error) {
-//     console.error("Error fetching delivery profiles:", error);
-//     return json({ success: false, error: error.message }, { status: 500 });
-//   }
-
-// };
-
-// export const action = async ({ request }) => {
-//   try {
-//     const { session, admin } = await authenticate.admin(request);
-
-//     const variables = {
-//       id: "gid://shopify/DeliveryProfile/125793206659",
-//       profile: {
-//         locationGroupsToUpdate: [
-//           {
-//             id: "gid://shopify/DeliveryLocationGroup/126549492099",
-//             zonesToUpdate: [
-//               {
-//                 id: "gid://shopify/DeliveryZone/592595648899",
-//                 methodDefinitionsToCreate: [
-//                   {
-//                     name: "saaddsssas",
-//                     rateDefinition: {
-//                       price: {
-//                         amount: 0,
-//                         currencyCode: "USD",
-//                       },
-//                     },
-//                   },
-//                 ],
-//               },
-//             ],
-//           },
-//         ],
-//       },
-//     };
-
-//     console.log("Executing GraphQL Mutation with Variables:", JSON.stringify(variables, null, 2));
-
-//     const result = await admin.graphql(
-//       `#graphql
-//       mutation UpdateDeliveryProfile($id: ID!, $profile: DeliveryProfileInput!) {
-//         deliveryProfileUpdate(id: $id, profile: $profile) {
-//           profile {
-//             id
-//             name
-//           }
-//           userErrors {
-//             field
-//             message
-//           }
-//         }
-//       }
-//       `,
-//       {variables:variables}
-//     );
-
-//     if (!result) {
-//       console.error("GraphQL request failed: No response received");
-//       return json({ success: false, error: "No response from server" }, { status: 500 });
-//     }
-
-//     const data = await result.json();
-// console.log(data , "data ");
-
-//     if (data.errors) {
-//       console.error("GraphQL request returned errors:", data.errors);
-//       return json({ success: false, error: data.errors }, { status: 400 });
-//     }
-
-//     if (data?.data?.deliveryProfileUpdate?.userErrors?.length > 0) {
-//       console.error("Mutation returned user errors:", data.data.deliveryProfileUpdate.userErrors);
-//       return json(
-//         { success: false, userErrors: data.data.deliveryProfileUpdate.userErrors },
-//         { status: 400 }
-//       );
-//     }
-
-//     console.log("Mutation Successful:", data?.data?.deliveryProfileUpdate?.profile);
-//     return json({ success: true, profile: data?.data?.deliveryProfileUpdate?.profile });
-
-//   } catch (error) {
-//     console.error("Unexpected error in action function:", error);
-//     return json({ success: false, error: error.message }, { status: 500 });
-//   }
-// };
-
 export const action = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
   const { shop } = session;
   const formData = await request.formData();
   const shippingMethod = formData.get("ShippingMethodName");
+  const baseShippingPrice = formData.get("baseShippingPrice");
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
 
@@ -523,43 +149,6 @@ export const action = async ({ request }) => {
           return null;
         }
 
-        // const variables2 = {
-        //   id: profile.id,
-        //   profile: {
-        //     locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
-        //       id: group.locationGroup.id,
-        //       zonesToUpdate: (group.locationGroupZones.edges || []).map((zoneEdge) => ({
-        //         id: zoneEdge.node.zone.id,
-        //         methodDefinitionsToCreate: [
-        //           {
-        //             name: shippingMethod,
-        //             rateDefinition: {
-        //               price: { amount: 0.0, currencyCode: "USD" },
-        //             },
-        //           },
-        //         ],
-        //       })),
-        //     })),
-        //   },
-        // };
-        // const variables2 = {
-        //   id: profile.id,
-        //   profile: {
-        //     locationGroupsToUpdate: profile.profileLocationGroups.map((group) => ({
-        //       id: group.locationGroup.id,
-        //       zonesToUpdate: (group.locationGroupZones.edges || []).map((zoneEdge) => ({
-        //         id: zoneEdge.node.zone.id,
-        //         methodDefinitionsToUpdate: zoneEdge.node.methodDefinitions.edges.map((methodEdge) => ({
-        //           id: methodEdge.node.id,
-        //           name: "Updated Shipping Method",
-        //           rateDefinition: {
-        //             price: { amount: 10.0, currencyCode: "USD" }, // Updated price
-        //           },
-        //         })),
-        //       })),
-        //     })),
-        //   },
-        // };
         const variables = {
           id: profile.id,
           profile: {
@@ -627,7 +216,10 @@ export const action = async ({ request }) => {
           } else {
             await prisma.session.update({
               where: { shop },
-              data: { methodName: shippingMethod },
+              data: {
+                methodName: shippingMethod,
+                baseShippingCharges: Number(baseShippingPrice),
+              },
             });
             return {
               success: true,
@@ -698,6 +290,7 @@ export default function Index() {
   const fetcher = useFetcher();
   const [ShippingMethodName, setShppingMethodName] = useState();
   const [PerCentage, setPerCentage] = useState();
+  const [baseShippingPrice, setBaseShippingPrice] = useState();
   const [selected, setSelected] = useState([]);
   const [selectedZones, setSelectedZones] = useState([]);
   const [selectedProfileData, setSelectedDataOfProfile] = useState();
@@ -714,7 +307,8 @@ export default function Index() {
     setPopoverActive(false);
   };
 
-  const { deliveryProfiles, isConfigured, methodName } = useLoaderData();
+  const { deliveryProfiles, isConfigured, methodName, baseShippingCharges } =
+    useLoaderData();
 
   const [Profiles, setProfiles] = useState();
   const [profileData, setProfilesData] = useState([]);
@@ -746,7 +340,8 @@ export default function Index() {
 
   useEffect(() => {
     setShppingMethodName(methodName);
-  }, [methodName]); 
+    setBaseShippingPrice(baseShippingCharges);
+  }, [methodName]);
 
   const [active, setActive] = useState(false);
 
@@ -769,6 +364,7 @@ export default function Index() {
 
     const formData = new FormData();
     formData.append("selectedProfile", JSON.stringify(selected));
+    formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("selectedZones", selectedZones);
     formData.append("ShippingMethodName", ShippingMethodName);
 
@@ -788,6 +384,7 @@ export default function Index() {
     const formData = new FormData();
     formData.append("selectedProfile", JSON.stringify(selected));
     formData.append("selectedZones", selectedZones);
+    formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("UpdateShippingDefenation", updateSHippingDefination);
     fetcher.submit(formData, {
@@ -803,6 +400,7 @@ export default function Index() {
       selected ? JSON.stringify(selected) : JSON.stringify(Profiles[0].node),
     );
     formData.append("ShippingMethodName", ShippingMethodName);
+    formData.append("baseShippingPrice", baseShippingPrice);
     fetcher.submit(formData, {
       method: "POST",
       encType: "multipart/form-data",
@@ -819,10 +417,6 @@ export default function Index() {
     );
     setGetSelectedProfileData(updatedProfiles);
   };
-  // const profiles = [
-  //   { id: "gid://shopify/DeliveryProfile/123456789" },
-  //   { id: "gid://shopify/DeliveryProfile/987654321" },
-  // ];
 
   const fullscreenBarMarkup = (
     <FullscreenBar>
@@ -857,7 +451,6 @@ export default function Index() {
 
   return (
     <>
-      {/* {fullscreenBarMarkup} */}
       <Page
         title="Settings"
         titleMetadata={
@@ -992,6 +585,23 @@ export default function Index() {
                     placeholder="eg: Buy now Ship later"
                     label="Name of shipping method"
                   />
+                  <TextField
+                    label="Base shipping price"
+                    type="number"
+                    value={baseShippingPrice}
+                    onChange={(e) => setBaseShippingPrice(e)}
+                    prefix={
+                      <Tooltip
+                        content={
+                          <Text fontWeight="bold">
+                            Configure a base price for each pending order
+                          </Text>
+                        }
+                      >
+                        <Icon source={AlertCircleIcon} />
+                      </Tooltip>
+                    }
+                  />
                 </BlockStack>
 
                 <div style={{ marginTop: "2rem" }}>
@@ -1096,6 +706,23 @@ export default function Index() {
               value={ShippingMethodName}
               onChange={(e) => setShppingMethodName(e)}
               placeholder="eg: Buy now Ship later"
+            />
+            <TextField
+              label="Base shipping price"
+              type="number"
+              value={baseShippingPrice}
+              onChange={(e) => setBaseShippingPrice(e)}
+              prefix={
+                <Tooltip
+                  content={
+                    <Text fontWeight="bold">
+                      Configure a base price for each pending order
+                    </Text>
+                  }
+                >
+                  <Icon source={AlertCircleIcon} />
+                </Tooltip>
+              }
             />
           </BlockStack>
         </Card>

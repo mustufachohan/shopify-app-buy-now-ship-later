@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Card, BlockStack, Select, TextField, Button } from "@shopify/polaris";
+import {
+  Card,
+  BlockStack,
+  Select,
+  TextField,
+  Button,
+  Checkbox,
+  InlineStack,
+} from "@shopify/polaris";
+import { DeleteIcon } from "@shopify/polaris-icons";
 
 const ConditionSettings = () => {
   const conditionTypes = [
@@ -35,6 +44,7 @@ const ConditionSettings = () => {
   }, []);
 
   console.log(conditions, "conditions");
+
   const handleApplyConditions = async () => {
     setLoading(true);
     const formData = new FormData();
@@ -73,40 +83,58 @@ const ConditionSettings = () => {
         </Button>
       </div>
       {conditions.map((condition, index) => (
-        <BlockStack key={index} spacing="loose">
-          <Select
-            label="Condition Type"
-            options={conditionTypes}
-            value={condition.type}
-            onChange={(value) => updateCondition(index, "type", value)}
-          />
-
-          <TextField
-            label={
-              condition.type === "weight"
-                ? "Weight (kg)"
-                : condition.type === "totalPrice"
-                  ? "Total Price ($)"
-                  : "Quantity"
-            }
-            type="number"
-            value={condition.value}
-            onChange={(value) => updateCondition(index, "value", value)}
-          />
-
-          <TextField
-            label="Discount (%)"
-            type="number"
-            value={condition.discount}
-            onChange={(value) => updateCondition(index, "discount", value)}
-          />
-
-          <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
-            <Button destructive onClick={() => removeCondition(index)}>
-              Remove
-            </Button>
-          </div>
-        </BlockStack>
+        <div key={index} style={{ position: "relative", paddingBlock: "30px" }}>
+          <BlockStack gap={"200"}>
+            <Select
+              label="Condition Type"
+              options={conditionTypes}
+              value={condition.type}
+              onChange={(value) => updateCondition(index, "type", value)}
+            />
+            <TextField
+              label={
+                condition.type === "weight"
+                  ? "Weight (kg)"
+                  : condition.type === "totalPrice"
+                    ? "Total Price ($)"
+                    : "Quantity"
+              }
+              type="number"
+              value={condition.value}
+              onChange={(value) => updateCondition(index, "value", value)}
+            />
+            <TextField
+              label="Discount (%)"
+              type="number"
+              disabled={String(condition.discount) === "100"} // Disable when discount is 100
+              value={condition.discount}
+              onChange={(value) => updateCondition(index, "discount", value)}
+            />
+            <Checkbox
+              label="Free Shipping"
+              checked={String(condition.discount) === "100"} // Check when discount is 100
+              onChange={(checked) =>
+                updateCondition(index, "discount", checked ? "100" : "")
+              }
+            />
+            <div
+              style={{
+                marginTop: "1rem",
+                marginBottom: "1rem",
+                position: "absolute",
+                top: "0",
+                right: "0",
+                zIndex: 99,
+              }}
+            >
+              <Button
+                tone="critical"
+                onClick={() => removeCondition(index)}
+                icon={DeleteIcon}
+              />
+            </div>
+          </BlockStack>
+        </div>
       ))}
 
       <Button primary onClick={addCondition}>

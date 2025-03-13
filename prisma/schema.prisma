@@ -14,25 +14,26 @@ datasource db {
 }
 
 model Session {
-  id                 String      @id
-  shop               String      @unique
-  state              String
-  isOnline           Boolean     @default(false)
-  scope              String?
-  expires            DateTime?
-  accessToken        String
-  userId             BigInt?
-  firstName          String?
-  lastName           String?
-  email              String?
-  accountOwner       Boolean     @default(false)
-  locale             String?
-  methodDefinitionId String?     @db.LongText
-  methodName         String?
-  setupCompleted     Boolean     @default(true)
-  collaborator       Boolean?    @default(false)
-  emailVerified      Boolean?    @default(false)
-  conditions         Condition[]
+  id                  String      @id
+  shop                String      @unique
+  state               String
+  isOnline            Boolean     @default(false)
+  scope               String?     @db.Text
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean     @default(false)
+  locale              String?
+  methodDefinitionId  String?     @db.LongText
+  methodName          String?
+  setupCompleted      Boolean     @default(true)
+  collaborator        Boolean?    @default(false)
+  emailVerified       Boolean?    @default(false)
+  baseShippingCharges Int         @default(0)
+  conditions          Condition[]
 }
 
 model Condition {
