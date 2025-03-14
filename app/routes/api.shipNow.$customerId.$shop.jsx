@@ -3,7 +3,10 @@ import prisma from "../db.server.js";
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
+  let redirectUrl;
   let shippingFee;
+  let productTage;
+  let variantId;
   const session = await prisma.session.findFirst({ where: { shop } });
   // const conditions = await prisma.condition.findMany({
   //   where: { userId: session.id },
@@ -31,6 +34,11 @@ export const loader = async ({ request, params }) => {
                       title
                     }
                   }
+                }
+              }
+              subtotalPriceSet{
+                presentmentMoney{
+                  amount
                 }
               }
               shippingLines(first: 250) {
@@ -77,8 +85,17 @@ export const loader = async ({ request, params }) => {
     const allLineItems = edges
       .flatMap((order) => order?.node?.lineItems?.edges || [])
       ?.map((item) => item.node);
+
     const totalWeight = edges.reduce(
       (sum, order) => sum + (parseFloat(order.node?.totalWeight) || 0),
+      0,
+    );
+
+    const totalPrice = edges.reduce(
+      (sum, order) =>
+        sum +
+        (parseFloat(order.node?.subtotalPriceSet?.presentmentMoney?.amount) ||
+          0),
       0,
     );
     const allShippinglines = edges
@@ -96,10 +113,10 @@ export const loader = async ({ request, params }) => {
       0,
     );
 
-    const totalPrice = allLineItems.reduce(
-      (sum, item) => sum + (parseFloat(item.variant?.price) || 0),
-      0,
-    );
+    // const totalPrice = allLineItems.reduce(
+    //   (sum, item) => sum + (parseFloat(item.variant?.price) || 0),
+    //   0,
+    // );
 
     const calculateShippingFee = async (
       weight,
@@ -204,12 +221,11 @@ export const loader = async ({ request, params }) => {
     );
 
     const data = await response.json();
-    var productTage = data?.data?.products?.edges[0]?.node?.id;
+    productTage = data?.data?.products?.edges[0]?.node?.id;
 
     console.log(productTage, "productTage");
   } catch (err) {
     console.log(err, "error");
-    console.log(data, "error");
   }
   if (!productTage) {
     const query2 = `
@@ -287,9 +303,10 @@ export const loader = async ({ request, params }) => {
 
       const data = await response.json();
       const PRice = data;
-      var id = PRice?.data?.productVariantsBulkCreate?.productVariants[0]?.id;
+      variantId =
+        PRice?.data?.productVariantsBulkCreate?.productVariants[0]?.id;
 
-      console.log(id, "VarientID");
+      console.log(variantId, "VarientID");
     } catch (err) {
       console.log(err, "error");
     }
@@ -305,7 +322,7 @@ export const loader = async ({ request, params }) => {
 
         `;
     const variable = {
-      id: id,
+      id: variantId,
     };
     const payloadMy = {
       query: getInvenroty,
@@ -328,7 +345,7 @@ export const loader = async ({ request, params }) => {
       var inventoryId = data?.data?.productVariant?.inventoryItem?.id;
       console.log(inventoryId, "inventoryItemId");
     } catch (err) {
-      console.log(err.data.message, "error");
+      console.log(err?.data?.message, "error");
     }
     const getLocations = `
       query GetLocations {
@@ -359,7 +376,7 @@ export const loader = async ({ request, params }) => {
       var locationID = data?.data?.locations?.edges[1]?.node?.id;
       console.log(locationID, "locationId");
     } catch (err) {
-      console.log(err.data.message, "error");
+      console.log(err?.data?.message, "error");
     }
 
     const setInventoryQuantity = `mutation SetInventoryQuantities($input: InventorySetQuantitiesInput!) {
@@ -499,6 +516,10 @@ export const loader = async ({ request, params }) => {
       variables: variables,
     };
 
+    console.log("redirecting");
+    console.log(variantId, "Variant Id");
+    redirectUrl = `https://${shop}?variantId=${variantId.split("/").pop() || ProductVarienID.split("/").pop()}&action=buynow`;
+
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -515,7 +536,8 @@ export const loader = async ({ request, params }) => {
       const data = await response.json();
       const PRice = data;
 
-      if (id) {
+      if (variantId) {
+        redirectUrl = `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`;
         return new Response(null, {
           status: 302,
           headers: {
@@ -526,7 +548,7 @@ export const loader = async ({ request, params }) => {
         return new Response("Did not get the Id");
       }
     } catch (err) {
-      console.log(err.data.message, "error");
+      console.log(err?.data?.message, "error");
     }
   } else {
     const ProductVarient = `
@@ -567,8 +589,12 @@ export const loader = async ({ request, params }) => {
       const data = await response.json();
       var ProductVarienID = data?.data?.product.variants.nodes[0]?.id;
     } catch (err) {
-      console.log(err.data.message, "error");
+      console.log(err?.data?.message, "error");
     }
+
+    redirectUrl = `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`;
+
+    console.log(redirectUrl);
 
     return new Response(null, {
       status: 302,
@@ -635,10 +661,19 @@ export const loader = async ({ request, params }) => {
         </html>
       `;
 
-  return new Response(htmlContent, {
-    status: 200,
+  // return new Response(htmlContent, {
+  //   status: 200,
+  //   headers: {
+  //     "Access-Control-Allow-Origin": "*",
+  //   },
+  // });
+
+  console.log(redirectUrl);
+
+  return new Response(null, {
+    status: 302,
     headers: {
-      "Access-Control-Allow-Origin": "*",
+      Location: redirectUrl,
     },
   });
 };

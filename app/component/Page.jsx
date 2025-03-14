@@ -6,7 +6,6 @@ import {
   TextField,
   Button,
   Checkbox,
-  InlineStack,
 } from "@shopify/polaris";
 import { DeleteIcon } from "@shopify/polaris-icons";
 
@@ -43,7 +42,7 @@ const ConditionSettings = () => {
       .catch((err) => console.log(err));
   }, []);
 
-  console.log(conditions, "conditions");
+  // console.log(conditions, "conditions");
 
   const handleApplyConditions = async () => {
     setLoading(true);
@@ -84,7 +83,7 @@ const ConditionSettings = () => {
       </div>
       {conditions.map((condition, index) => (
         <div key={index} style={{ position: "relative", paddingBlock: "30px" }}>
-          <BlockStack gap={"200"}>
+          <BlockStack gap="200">
             <Select
               label="Condition Type"
               options={conditionTypes}

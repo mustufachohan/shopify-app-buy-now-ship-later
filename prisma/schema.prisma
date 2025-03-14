@@ -34,6 +34,7 @@ model Session {
   emailVerified       Boolean?    @default(false)
   baseShippingCharges Int         @default(0)
   conditions          Condition[]
+  countries           Countries[]
 }
 
 model Condition {
@@ -45,4 +46,16 @@ model Condition {
   userId    String
   user      Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+}
+
+model Countries {
+  id          String   @id @default(uuid())
+  name        String
+  code        String
+  shippingFee Float
+  userId      String
+  user        Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  
+  @@unique([code, userId])
 }

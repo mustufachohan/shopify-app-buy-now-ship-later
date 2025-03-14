@@ -22,9 +22,17 @@
     })
     .then(response => response.json())
     .then(data => {
-
-      window.location.href = '/checkout'
-
+      fetch('cart/update.js', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({note: "shipping_fee"})
+      })
+      .then(res=>res.json())
+      .then(data=>{
+        window.location.href = '/checkout'
+      })
     })
     .catch((error) => {
       console.error('Error:', error);

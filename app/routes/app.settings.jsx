@@ -451,84 +451,7 @@ export default function Index() {
 
   return (
     <>
-      <Page
-        title="Settings"
-        titleMetadata={
-          getSelectedPRofileData && (
-            <>
-              {getSelectedPRofileData?.slice(0, 3).map((item) => (
-                <Badge key={item?.node?.id}>
-                  <span
-                    onClick={() => deleteTt(item?.node?.id)}
-                    style={{
-                      display: "flex",
-                      marginLeft: "3px",
-                      alignItems: "center",
-                      gap: "8px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item?.node?.name} <Icon source={DeleteIcon} />
-                  </span>
-                </Badge>
-              ))}
-
-              {getSelectedPRofileData?.length > 3 && (
-                <Badge>+{getSelectedPRofileData?.length - 3} more</Badge>
-              )}
-            </>
-          )
-        }
-        secondaryActions={[
-          {
-            content: "Update",
-            onAction: handleUpdate,
-          },
-        ]}
-        primaryAction={{
-          onAction: handleSave,
-
-          content: "Save",
-          disabled: false,
-        }}
-        actionGroups={
-          Profiles?.length
-            ? [
-                {
-                  title: "Select Profile",
-                  actions: Profiles?.map((profile) => ({
-                    content: profile?.node?.name,
-                    accessibilityLabel: `Select ${profile?.node?.name}`,
-                    onAction: () =>
-                      setSelected((prev) =>
-                        prev.some((item) => item.id === profile?.node?.id)
-                          ? prev.filter(
-                              (item) => item?.id !== profile?.node?.id,
-                            )
-                          : [...prev, profile.node],
-                      ),
-                  })),
-                },
-                {
-                  title: "Select Zone",
-                  actions: allZones?.length
-                    ? allZones?.map((zone) => ({
-                        content: zone?.name,
-                        accessibilityLabel: `Select ${zone?.name}`,
-                        onAction: () => setSelectedZones(zone?.id),
-                      }))
-                    : [
-                        {
-                          content: "Please select a profile",
-                          accessibilityLabel: "No zones available",
-                          onAction: () => {},
-                        },
-                      ],
-                },
-              ]
-            : []
-        }
-      >
+      <Page title="Settings">
         {isLoading ? (
           <BlockStack gap={{ xs: "800", sm: "400" }}>
             <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
@@ -578,6 +501,46 @@ export default function Index() {
                 </BlockStack>
               </Box>
               <Card roundedAbove="sm">
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "20px",
+                  }}
+                >
+                  {Profiles && Profiles.length && (
+                    <Select
+                      options={[
+                        { value: "", label: "Select Profile", disabled: true }, // Default option
+                        ...Profiles?.map((profile) => ({
+                          value: profile.node.id,
+                          label: profile.node.name,
+                        })),
+                      ]}
+                      onChange={(selectedId) =>
+                        setSelected((prev) =>
+                          prev.some((item) => item.id === selectedId)
+                            ? prev.filter((item) => item.id !== selectedId)
+                            : [
+                                ...prev,
+                                Profiles.find(
+                                  (profile) => profile.node.id === selectedId,
+                                )?.node,
+                              ],
+                        )
+                      }
+                      value={selected?.[0]?.id || ""} // Assuming single selection for now
+                    />
+                  )}
+                  <Button
+                    variant="primary"
+                    // loading={loading}
+                    onClick={handleUpdate}
+                  >
+                    Save
+                  </Button>
+                </div>
                 <BlockStack gap="400">
                   <TextField
                     value={ShippingMethodName}
@@ -603,11 +566,25 @@ export default function Index() {
                     }
                   />
                 </BlockStack>
-
-                <div style={{ marginTop: "2rem" }}>
-                  <ConditionSettings />
-                </div>
               </Card>
+            </InlineGrid>
+
+            <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
+              <Box
+                as="section"
+                paddingInlineStart={{ xs: 400, sm: 0 }}
+                paddingInlineEnd={{ xs: 400, sm: 0 }}
+              >
+                <BlockStack gap="400">
+                  <Text as="h3" variant="headingMd">
+                    Conditions
+                  </Text>
+                  <Text as="p" variant="bodyMd">
+                    Setup shipping fee conditions
+                  </Text>
+                </BlockStack>
+              </Box>
+              <ConditionSettings />
             </InlineGrid>
 
             <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
@@ -656,7 +633,7 @@ export default function Index() {
             </InlineGrid>
           </BlockStack>
         )}
-
+        <div style={{ marginBottom: "100px" }}></div>
         <Modal
           open={active}
           onClose={() => setActive(false)}
