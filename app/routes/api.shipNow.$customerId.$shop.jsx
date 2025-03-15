@@ -1,8 +1,74 @@
-import { redirect } from "@remix-run/node";
+import { json } from "node:stream/consumers";
 import prisma from "../db.server.js";
+
+const getShippingFeeByLocation = async ({ accessToken, customerId, shop }) => {
+  const customerGID = `gid://shopify/Customer/${customerId}`;
+  let countryCode;
+  const customerQuery = `
+    query{
+      customer(id:"${customerGID}"){
+        defaultAddress{
+          countryCodeV2
+        }
+      }
+    }`;
+  const response = await fetch(
+    `https://${shop}/admin/api/2024-10/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": accessToken,
+      },
+      body: JSON.stringify({ query: customerQuery }),
+    },
+  );
+
+  const data = await response.json();
+  countryCode = data?.data?.customer
+    ? data?.data?.customer?.defaultAddress
+      ? data?.data?.customer?.defaultAddress?.countryCodeV2
+      : null
+    : null;
+
+  if (!countryCode) {
+    const ordersQuery = `query {
+      orders(first: 250, query: "customer_id:${Number(customerId)}") {
+        edges {
+          node {
+            name
+            id
+            shippingAddress{
+              countryCodeV2
+            }
+          }
+        }
+      }
+    }`;
+
+    const response = await fetch(
+      `https://${shop}/admin/api/2024-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: ordersQuery }),
+      },
+    );
+
+    const orderData = await response.json();
+    const orderEdges = orderData?.data?.orders?.edges;
+    const lastOrder = orderEdges[orderEdges.length - 1];
+    countryCode = lastOrder?.node?.shippingAddress?.countryCodeV2;
+  }
+  return { countryCode };
+};
 
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
+  const appUrl = process.env.SHOPIFY_APP_URL;
   let redirectUrl;
   let shippingFee;
   let productTage;
@@ -118,13 +184,24 @@ export const loader = async ({ request, params }) => {
     //   0,
     // );
 
+    const { countryCode } = getShippingFeeByLocation({
+      accessToken,
+      customerId,
+      shop,
+    });
+
+    const countryShipping = await prisma.countries.findFirst({
+      where: { userId: session.id, code: countryCode },
+    });
+
     const calculateShippingFee = async (
       weight,
       totalPrice,
       quantity,
       ordersCount,
     ) => {
-      const baseShippingFee = session.baseShippingCharges;
+      const baseShippingFee =
+        countryShipping.shippingFee || session.baseShippingCharges;
       console.log("totalPrice", totalPrice);
       console.log("weight", weight);
       console.log("quantity", quantity);
@@ -673,7 +750,7 @@ export const loader = async ({ request, params }) => {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: redirectUrl,
+      Location: `${appUrl}/api/shipNow/${customerId}/${shop}`,
     },
   });
 };
