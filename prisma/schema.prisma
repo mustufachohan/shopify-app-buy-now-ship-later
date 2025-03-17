@@ -5,16 +5,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
 model Session {
-  id                  String      @id
+  id                  String      @id @default(cuid())
   shop                String      @unique
   state               String
   isOnline            Boolean     @default(false)
@@ -35,7 +32,19 @@ model Session {
   baseShippingCharges Int         @default(0)
   conditions          Condition[]
   countries           Countries[]
+  subscriptions       AppSubscription[]
 }
+
+model AppSubscription {
+  id              String   @id @default(cuid())
+  subscriptionId  String   @unique
+  status          String
+  userId       String   @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user    Session @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 
 model Condition {
   id        String   @id @default(uuid())
@@ -56,6 +65,6 @@ model Countries {
   userId      String
   user        Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
-  
+
   @@unique([code, userId])
 }

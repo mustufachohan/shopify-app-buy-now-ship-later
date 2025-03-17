@@ -9,14 +9,15 @@ import {
 import { boundary } from "@shopify/shopify-app-remix/server";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
+import { PrismaClient } from "@prisma/client";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 // import prisma from "../db.server.js";
 // import { authenticate } from "../shopify.server.js";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
-export const loader = async ({ request }) => {
-  const apiKey = process.env.SHOPIFY_API_KEY || "";
+// export const loader = async ({ request }) => {
+//   const apiKey = process.env.SHOPIFY_API_KEY || "";
   // const { session } = await authenticate.admin(request);
   // const { shop } = session;
   // const sessionData = await prisma.session.findFirst({ where: { shop } });
@@ -194,18 +195,42 @@ export const loader = async ({ request }) => {
   //     error: error.message,
   //   });
   // }
-  return json({ apiKey });
+//   return json({ apiKey });
+// };
+
+export const loader = async ({ request }) => {
+  const url = new URL(request.url);
+  const shop = url.searchParams.get("shop");
+  const db = new PrismaClient();
+
+  if (!shop) {
+    return redirect("/login");
+  }
+
+  const session = await db.session.findUnique({
+    where: { shop },
+    include: { subscriptions: true },
+  });
+
+  if (!session || session.subscriptions.length === 0) {
+    return redirect("/pricing");
+  }
+
+  return { apiKey: process.env.SHOPIFY_API_KEY };
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData();
+  const { apiKey, hasSubscription } = useLoaderData();
+
+  // Agar subscription nahi hai toh Pricing Table show karein
+  if (!hasSubscription) {
+    return <PricingTable />;
+  }
 
   return (
-    <AppProvider isEmbeddedApp apiKey={apiKey}>
+    <AppProvider isEmbeddedApp apiKey={apiKey} i18n={enTranslations}>
       <NavMenu>
-        <Link to="/app" rel="home">
-          Home
-        </Link>
+        <Link to="/app" rel="home">Home</Link>
         <Link to="/app/countries">Countries</Link>
         <Link to="/app/settings">Settings</Link>
       </NavMenu>
