@@ -127,7 +127,8 @@ export const action = async ({ request }) => {
   const baseShippingPrice = formData.get("baseShippingPrice");
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
-
+  const orderStatusName = formData.get("OrderStatus")
+  console.log(orderStatusName, "Order Status")
   let profiles = [];
   try {
     profiles = JSON.parse(selectedProfile || "[]");
@@ -160,27 +161,27 @@ export const action = async ({ request }) => {
                     id: zoneEdge.node.zone.id,
                     ...(UpdateShippingDefenation
                       ? {
-                          methodDefinitionsToUpdate:
-                            zoneEdge?.node?.methodDefinitions?.edges?.map(
-                              (methodEdge) => ({
-                                id: methodEdge.node.id,
-                                name: shippingMethod,
-                                rateDefinition: {
-                                  price: { amount: 0.0, currencyCode: "USD" },
-                                },
-                              }),
-                            ),
-                        }
-                      : {
-                          methodDefinitionsToCreate: [
-                            {
+                        methodDefinitionsToUpdate:
+                          zoneEdge?.node?.methodDefinitions?.edges?.map(
+                            (methodEdge) => ({
+                              id: methodEdge.node.id,
                               name: shippingMethod,
                               rateDefinition: {
                                 price: { amount: 0.0, currencyCode: "USD" },
                               },
+                            }),
+                          ),
+                      }
+                      : {
+                        methodDefinitionsToCreate: [
+                          {
+                            name: shippingMethod,
+                            rateDefinition: {
+                              price: { amount: 0.0, currencyCode: "USD" },
                             },
-                          ],
-                        }),
+                          },
+                        ],
+                      }),
                   }),
                 ),
               }),
@@ -219,6 +220,7 @@ export const action = async ({ request }) => {
               data: {
                 methodName: shippingMethod,
                 baseShippingCharges: Number(baseShippingPrice),
+                orderStatus: orderStatusName
               },
             });
             return {
@@ -291,6 +293,9 @@ export default function Index() {
   const [ShippingMethodName, setShppingMethodName] = useState();
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
+  const [OrderStatus, setOrderStatus] = useState();
+  console.log(OrderStatus, "ORderStatus");
+
   const [selected, setSelected] = useState([]);
   const [selectedZones, setSelectedZones] = useState([]);
   const [selectedProfileData, setSelectedDataOfProfile] = useState();
@@ -387,6 +392,8 @@ export default function Index() {
     formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("UpdateShippingDefenation", updateSHippingDefination);
+    formData.append("OrderStatus", OrderStatus);
+
     fetcher.submit(formData, {
       method: "POST",
       encType: "multipart/form-data",
@@ -401,6 +408,8 @@ export default function Index() {
     );
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("baseShippingPrice", baseShippingPrice);
+    formData.append("OrderStatus", OrderStatus);
+
     fetcher.submit(formData, {
       method: "POST",
       encType: "multipart/form-data",
@@ -436,8 +445,8 @@ export default function Index() {
           </Text>
         </div>
         <ButtonGroup>
-          <Button onClick={() => {}}>Secondary Action</Button>
-          <Button variant="primary" onClick={() => {}}>
+          <Button onClick={() => { }}>Secondary Action</Button>
+          <Button variant="primary" onClick={() => { }}>
             Primary Action
           </Button>
         </ButtonGroup>
@@ -523,11 +532,11 @@ export default function Index() {
                           prev.some((item) => item.id === selectedId)
                             ? prev.filter((item) => item.id !== selectedId)
                             : [
-                                ...prev,
-                                Profiles.find(
-                                  (profile) => profile.node.id === selectedId,
-                                )?.node,
-                              ],
+                              ...prev,
+                              Profiles.find(
+                                (profile) => profile.node.id === selectedId,
+                              )?.node,
+                            ],
                         )
                       }
                       value={selected?.[0]?.id || ""} // Assuming single selection for now
@@ -643,12 +652,12 @@ export default function Index() {
             disabled: Boolean(ShippingMethodName),
             onAction: () => setActive(false),
           }}
-          // secondaryActions={[
-          //   {
-          //     content: "Learn more",
-          //     onAction: () => setActive(false),
-          //   },
-          // ]}
+        // secondaryActions={[
+        //   {
+        //     content: "Learn more",
+        //     onAction: () => setActive(false),
+        //   },
+        // ]}
         >
           <Modal.Section>
             <TextContainer>
@@ -659,11 +668,11 @@ export default function Index() {
       </Page>
       <Modal
         title="configure delivery option"
-        open={!isConfigured}
+        open={!isConfigured && fetcher.state !== "submitting"}
         primaryAction={{
           content: "Save",
           disabled: !Boolean(ShippingMethodName),
-          loading: fetcher.state == "loading",
+          loading: fetcher.state === "loading",
           onAction: saveInitialConfig,
         }}
       >
@@ -700,6 +709,13 @@ export default function Index() {
                   <Icon source={AlertCircleIcon} />
                 </Tooltip>
               }
+            />
+            <TextField
+              label="Order Status"
+              placeholder="eg: Shipping Pending"
+              value={OrderStatus}
+              onChange={(e) => setOrderStatus(e)}
+
             />
           </BlockStack>
         </Card>
