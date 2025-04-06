@@ -12,7 +12,7 @@ import { NavMenu } from "@shopify/app-bridge-react";
 import { PrismaClient } from "@prisma/client";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
-
+  
 import prisma from "../db.server";
 // import prisma from "../db.server.js";
 // import { authenticate } from "../shopify.server.js";
@@ -206,13 +206,13 @@ export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
 
   const { shop, } = session
-  console.log(shop, "shop");
+
 
   if (!shop) {
     return redirect("/login");
   }
-  const sesssionData = prisma.session.findFirst({
-    where: shop
+  const sesssionData = await prisma.plan.findFirst({
+    where: { userId: session.id }
 
   })
   // const session = await db.session.findUnique({
@@ -220,11 +220,11 @@ export const loader = async ({ request }) => {
   //   include: { subscriptions: true },
   // });
 
-  if (!session || sesssionData?.subscriptions?.length === 0) {
-    return redirect("/pricing");
-  } else {
+  // if (!session || sesssionData) {
+  //   return redirect("/pricing");
+  // } else {
 
-  }
+  // }
 
   return { apiKey: process.env.SHOPIFY_API_KEY };
 };

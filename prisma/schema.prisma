@@ -11,41 +11,42 @@ datasource db {
 }
 
 model Session {
-  id                  String      @id @default(cuid())
-  shop                String      @unique
+  id                  String            @id @default(cuid())
+  shop                String            @unique
   state               String
-  isOnline            Boolean     @default(false)
-  scope               String?     @db.Text
+  isOnline            Boolean           @default(false)
+  scope               String?           @db.Text
   expires             DateTime?
   accessToken         String
   userId              BigInt?
+  planSubscribe       Plan[]
   firstName           String?
   lastName            String?
   email               String?
-  accountOwner        Boolean     @default(false)
+  accountOwner        Boolean           @default(false)
   locale              String?
-  methodDefinitionId  String?     @db.LongText
+  methodDefinitionId  String?           @db.LongText
   methodName          String?
-  setupCompleted      Boolean     @default(true)
-  collaborator        Boolean?    @default(false)
-  emailVerified       Boolean?    @default(false)
-  baseShippingCharges Int         @default(0)
-  orderStatus         String? @default("Shipping Pending")
+  setupCompleted      Boolean           @default(true)
+  collaborator        Boolean?          @default(false)
+  emailVerified       Boolean?          @default(false)
+  baseShippingCharges Int               @default(0)
+  orderStatus         String?           @default("Shipping Pending")
   conditions          Condition[]
   countries           Countries[]
   subscriptions       AppSubscription[]
+  limitOfOrders       Int               @default(0)
 }
 
 model AppSubscription {
-  id              String   @id @default(cuid())
-  subscriptionId  String   @unique
-  status          String
-  userId          String   @unique
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  user    Session @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id @default(cuid())
+  subscriptionId String   @unique
+  status         String
+  userId         String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
-
 
 model Condition {
   id        String   @id @default(uuid())
@@ -56,6 +57,19 @@ model Condition {
   userId    String
   user      Session  @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+}
+
+model Plan {
+  id          String  @id @default(cuid())
+  name        String
+  price       String
+  realPrice   String
+  limit       String
+  extraCharge String
+  description String
+  extraFee    String
+  userId      String
+  user        Session @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Countries {

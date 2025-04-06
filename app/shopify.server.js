@@ -7,11 +7,11 @@ import {
 } from "@shopify/shopify-app-remix/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
+import "./utils/subscription";
 
+import { subscription } from "./utils/subscription"
 
-const shopify = shopifyApp(
-
-  {
+const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   apiVersion: ApiVersion.October24,
@@ -21,32 +21,36 @@ const shopify = shopifyApp(
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
 
- webhooks:{
+  webhooks: {
     APP_UNINSTALLED: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks"
+      callbackUrl: "/webhooks",
     },
-    ORDERS_CREATE:{
+    ORDERS_CREATE: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: '/webhooks'
-    }
+      callbackUrl: "/webhooks",
+    },
   },
-  hooks:{
+  hooks: {
     afterAuth: async ({ session }) => {
-      shopify.registerWebhooks({ session })
-    }
+      shopify.registerWebhooks({ session });
+    },
   },
   future: {
     v3_webhookAdminContext: true,
     v3_authenticatePublic: true,
     v3_lineItemBilling: true,
-    unstable_newEmbeddedAuthStrategy: true
+    unstable_newEmbeddedAuthStrategy: true,
   },
   ...(process.env.SHOP_CUSTOM_DOMAIN
     ? { customShopDomains: [process.env.SHOP_CUSTOM_DOMAIN] }
     : {}),
-})
-;
+});
+
+
+
+subscription();
+
 
 export default shopify;
 export const apiVersion = ApiVersion.October24;

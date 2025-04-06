@@ -31,14 +31,12 @@ import {
   Banner,
   Tooltip,
 } from "@shopify/polaris";
-import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
+
 import { authenticate } from "../shopify.server.js";
 import {
-  CreditCardCancelIcon,
-  DuplicateIcon,
-  DeleteIcon,
+
   AlertCircleIcon,
-  ArchiveIcon,
+
 } from "@shopify/polaris-icons";
 import ConditionSettings from "../component/Page.jsx";
 import prisma from "../db.server.js";

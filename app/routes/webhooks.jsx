@@ -13,6 +13,8 @@ export const action = async ({ request }) => {
     }
 
     const { accessToken, } = session;
+    console.log("i am calling");
+
     const orderID = payload?.admin_graphql_api_id;
     const orderNote = payload;
     const shippingType = payload?.shipping_lines[0]?.code;
@@ -21,17 +23,20 @@ export const action = async ({ request }) => {
     const customerId = payload?.customer?.admin_graphql_api_id;
     const onlyCustomerId = payload?.customer?.id;
     const customerEmail = payload?.customer?.email;
-    // Combine into a single query to avoid multiple DB calls
+    console.log(customerId, "customerId");
+
     const sessionData = await prisma.session.findFirst({
       where: { shop },
 
     });
+    const tagNeedTobeAdded = sessionData.orderStatus
 
     if (!sessionData) {
       throw new Error(`No session found for shop: ${shop}`);
     }
 
     const { methodName, orderStatus } = sessionData;
+    console.log(orderStatuss, "orderStatuss");
 
 
     if (orderStatuss !== undefined) {
@@ -166,6 +171,12 @@ export const action = async ({ request }) => {
       if (!orderID) {
         return new Response("Invalid order payload", { status: 400 });
       }
+      await prisma.session.update({
+        where: { shop: shop },
+        data: {
+          limitOfOrders: sessionData?.limitOfOrders + 1
+        }
+      })
 
       const response = await admin.graphql(
         `#graphql
@@ -198,11 +209,11 @@ export const action = async ({ request }) => {
       );
 
       const data = await response.json();
-
       const deliveryMethod =
         data?.data?.order?.shippingLines?.edges[0]?.node?.originalPriceSet
           ?.presentmentMoney?.amount || "";
       const customer = data?.data?.order?.customer;
+
 
       // getting shoopName
       // const SHopName = await admin.graphquery { orders(first: 250, query: \"customer_id:${customerId} AND tag:\\"Shipping Pending\\"\") { edges { node { id name } } } }ql(
@@ -222,7 +233,7 @@ export const action = async ({ request }) => {
 
       if (shippingType === methodName) {
         const tagResponse = await admin.graphql(
-          ` #graphql
+          `#graphql
                 mutation AddOrderTag($id: ID!, $tags: [String!]!) {
                   tagsAdd(id: $id, tags: $tags) {
                     node {
@@ -234,7 +245,7 @@ export const action = async ({ request }) => {
                     }
                   }
                 }`,
-          { variables: { id: orderID, tags: [sessionData.orderStatus, "BuyNowShipLatter"] } },
+          { variables: { id: orderID, tags: [tagNeedTobeAdded] } },
         );
         const tagData = await tagResponse.json();
       }
@@ -242,7 +253,7 @@ export const action = async ({ request }) => {
       const orders = await admin.graphql(
         `#graphql
               query GetOrders {
-                orders(first: 250,  query: "customer_id:${onlyCustomerId} tag:\"${sessionData.orderStatus}") {
+                orders(first: 250,  query: "customer_id:${onlyCustomerId} tag:${sessionData.orderStatus}") {
                   edges {
                     node {
                       id
@@ -255,7 +266,11 @@ export const action = async ({ request }) => {
       );
 
       const ORderWithTage = await orders?.json();
+
+
       const orderLenght = ORderWithTage?.data?.orders?.edges?.length;
+      console.log(JSON.stringify(ORderWithTage?.data, null, 2));
+
       console.log(
         JSON.stringify(ORderWithTage?.data?.orders?.edges, null, 2),
         "ORderWithTage",
@@ -286,6 +301,8 @@ export const action = async ({ request }) => {
             );
             const data = await shopEMail.json();
             var emails = data?.data?.shop?.email;
+            console.log(emails, "emails");
+
           } catch (err) {
             console.log(err, "err");
           }

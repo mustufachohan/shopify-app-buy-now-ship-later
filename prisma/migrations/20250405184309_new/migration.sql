@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `plan` MODIFY `realPrice` INTEGER NOT NULL DEFAULT 0;
