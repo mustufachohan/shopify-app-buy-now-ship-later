@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://thermal-personnel-tourism-badly.trycloudflare.com"
+application_url = "https://georgia-clause-ko-impaired.trycloudflare.com"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
@@ -28,9 +28,9 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
-  "https://thermal-personnel-tourism-badly.trycloudflare.com/auth/callback",
-  "https://thermal-personnel-tourism-badly.trycloudflare.com/auth/shopify/callback",
-  "https://thermal-personnel-tourism-badly.trycloudflare.com/api/auth/callback"
+  "https://georgia-clause-ko-impaired.trycloudflare.com/auth/callback",
+  "https://georgia-clause-ko-impaired.trycloudflare.com/auth/shopify/callback",
+  "https://georgia-clause-ko-impaired.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

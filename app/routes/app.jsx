@@ -12,7 +12,8 @@ import { NavMenu } from "@shopify/app-bridge-react";
 import cron from "node-cron"
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
-
+import path from "path";
+import fs from "fs/promises"
 import prisma from "../db.server";
 
 // import prisma from "../db.server.js";
