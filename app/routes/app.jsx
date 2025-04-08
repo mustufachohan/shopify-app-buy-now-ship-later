@@ -9,14 +9,16 @@ import {
 import { boundary } from "@shopify/shopify-app-remix/server";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
-import { PrismaClient } from "@prisma/client";
+
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
-  
+
 import prisma from "../db.server";
+
 // import prisma from "../db.server.js";
 // import { authenticate } from "../shopify.server.js";
-
+import { subscription } from "../utils/subscription";
+// import { useEffect } from "react";
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 // export const loader = async ({ request }) => {
@@ -220,20 +222,32 @@ export const loader = async ({ request }) => {
   //   include: { subscriptions: true },
   // });
 
-  // if (!session || sesssionData) {
-  //   return redirect("/pricing");
-  // } else {
+  try {
+    const confirmationUrl = await subscription(prisma, shop);
+    const url = await confirmationUrl.json()
 
-  // }
+
+    return { confirmationUrl: url.confirmationUrl }
+  } catch (err) {
+    console.log(err, "err");
+  }
+
 
   return { apiKey: process.env.SHOPIFY_API_KEY };
 };
 
 export default function App() {
-  const { apiKey, } = useLoaderData();
+  const { apiKey, confirmationUrl } = useLoaderData();
 
   // Agar subscription nahi hai toh Pricing Table show karein
 
+  // useEffect(() => {
+  //   if (confirmationUrl) {
+
+  //     window.open(confirmationUrl, "_blank")
+  //   }
+
+  // }, [])
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
       <NavMenu>

@@ -10,6 +10,7 @@ export const action = async ({ request }) => {
       return new Response("Unauthorized or invalid webhook topic", {
         status: 401,
       });
+
     }
 
     const { accessToken, } = session;
@@ -37,7 +38,7 @@ export const action = async ({ request }) => {
 
     const { methodName, orderStatus } = sessionData;
     console.log(orderStatuss, "orderStatuss");
-
+    console.log(sessionData.orderStatus, "sessionData.orderStatus")
 
     if (orderStatuss !== undefined) {
       async function addTagsToOrders(customerIds, tags) {
@@ -119,7 +120,7 @@ export const action = async ({ request }) => {
               },
               body: JSON.stringify({
                 query: removeTagsMutation,
-                variables: { id: orderId, tags: [, sessionData.orderStatus] },
+                variables: { id: orderId, tags: [sessionData.orderStatus] },
               }),
             },
           );
@@ -250,33 +251,71 @@ export const action = async ({ request }) => {
         const tagData = await tagResponse.json();
       }
 
-      const orders = await admin.graphql(
-        `#graphql
-              query GetOrders {
-                orders(first: 250,  query: "customer_id:${onlyCustomerId} tag:${sessionData.orderStatus}") {
-                  edges {
-                    node {
-                      id
-                      name
-                    }
+      let hasNextPage = true;
+      let after = null;
+      let allMatchingOrders = [];
+
+      while (hasNextPage) {
+        const res = await admin.graphql(
+          `#graphql
+          query GetOrders($first: Int!, $after: String) {
+          orders(first: $first, after: $after, ) {
+              edges {
+                cursor
+                node {
+                  id
+                  name
+                  tags
+                  customer {
+                    id
                   }
                 }
               }
-              `,
-      );
+              pageInfo {
+                hasNextPage
+                endCursor
+              }
+            }
+          }`,
+          {
+            variables: {
+              first: 50,
+              after: after,
+            },
+          }
+        );
 
-      const ORderWithTage = await orders?.json();
+        const ORderWithTage = await res.json();
+
+        const ordersData = ORderWithTage?.data?.orders;
+
+        const orderss = ordersData?.edges || [];
 
 
-      const orderLenght = ORderWithTage?.data?.orders?.edges?.length;
-      console.log(JSON.stringify(ORderWithTage?.data, null, 2));
+        const filterCustomer = orderss.filter(
+          (order) => order?.node?.customer?.id === customerId
+        );
 
-      console.log(
-        JSON.stringify(ORderWithTage?.data?.orders?.edges, null, 2),
-        "ORderWithTage",
-      );
+        // 👇 Step 2: Filter by tag
+        const findOrderWithTag = filterCustomer.filter((cust) => {
+          const tags = (cust?.node?.tags || []).map((tag) => tag.toLowerCase());
+          return tags.includes(sessionData.orderStatus.toLowerCase());
+        });
 
-      console.log(shippingType, "shippingType");
+
+        allMatchingOrders.push(...findOrderWithTag);
+
+        // 👇 Step 4: Handle pagination
+        hasNextPage = ordersData.pageInfo.hasNextPage;
+        after = ordersData.pageInfo.endCursor;
+      }
+
+      // ✅ DONE — Final Result
+      const orderLenght = allMatchingOrders.length
+      // console.log("Total Matching Orders Found:", allMatchingOrders.length);
+      // console.log(JSON.stringify(allMatchingOrders, null, 2), "📦 Matching Orders");
+
+
 
       if (shippingType === methodName) {
         if (!orderStatuss) {

@@ -15,8 +15,10 @@ export async function action({ request }) {
   const { session, admin } = await authenticate.admin(request)
   const formData = await request.formData();
   const plan = JSON.parse(formData.get("plan"))
-  const { name, price, realPrice, } = plan
+  const { price, realPrice, } = plan
+  const name = plan?.name
   const { shop } = session
+  console.log(realPrice, "real Price");
 
   const existingPlan = await prisma.plan.findFirst({
     where: { userId: session?.id },
@@ -52,37 +54,47 @@ export async function action({ request }) {
 
 
   const Subscription = await admin.graphql(`
-  mutation AppSubscriptionCreate {
-    appSubscriptionCreate(
-      name: "${name} Plan"
-      returnUrl: "https://${shop}/admin/apps/buy-now-ship-late/app",
-      lineItems: [
-        {
-          plan: {
-            appRecurringPricingDetails: {
-              price: { amount: ${realPrice}  , currencyCode: USD },
-              interval: EVERY_30_DAYS
-            }
+mutation AppSubscriptionCreate {
+  appSubscriptionCreate(
+    name: "${name} Plan",
+    test: true,
+    returnUrl: "https://${shop}/admin/apps/buy-now-ship-later/app",
+    lineItems: [
+      {
+        plan: {
+          appRecurringPricingDetails: {
+            price: { amount: ${realPrice}, currencyCode: USD },
+            interval: EVERY_30_DAYS
           }
         }
-      ]
-    ) {
-      confirmationUrl
-      appSubscription {
-        id
+      },
+      {
+        plan: {
+          appUsagePricingDetails: {
+            cappedAmount: { amount: 99, currencyCode: USD },
+            terms: "Up to $99 in usage charges"
+          }
+        }
       }
-      userErrors {
-        field
-        message
-      }
+    ]
+  ) {
+    confirmationUrl
+    appSubscription {
+      id
+    }
+    userErrors {
+      field
+      message
     }
   }
+}
+
 `);
 
   const subscriptionData = await Subscription?.json();
 
   const responseData = subscriptionData?.data?.appSubscriptionCreate;
-  
+
 
   if (responseData?.confirmationUrl) {
     return json(
