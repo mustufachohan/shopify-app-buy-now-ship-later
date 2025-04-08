@@ -9,7 +9,7 @@ import {
 import { boundary } from "@shopify/shopify-app-remix/server";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
-
+import cron from "node-cron"
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
 
@@ -222,15 +222,20 @@ export const loader = async ({ request }) => {
   //   include: { subscriptions: true },
   // });
 
-  try {
-    const confirmationUrl = await subscription(prisma, shop);
-    const url = await confirmationUrl.json()
+  cron.schedule('0 0 * * *', async () => {
+    try {
+      // Assuming `subscription` is already imported or defined somewhere
+      const confirmationUrl = await subscription(prisma, shop);
+      const url = await confirmationUrl.json();
 
+      // Log the confirmation URL or perform any further action
+      console.log('Confirmation URL:', url.confirmationUrl);
 
-    return { confirmationUrl: url.confirmationUrl }
-  } catch (err) {
-    console.log(err, "err");
-  }
+      // Any other logic you want to execute after getting the confirmation URL can go here
+    } catch (err) {
+      console.log("Error in getting confirmation URL:", err);
+    }
+  });
 
 
   return { apiKey: process.env.SHOPIFY_API_KEY };
