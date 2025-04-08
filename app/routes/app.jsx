@@ -203,37 +203,70 @@ export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 //   return json({ apiKey });
 // };
 
+const lastRunFilePath = path.join(process.cwd(), 'lastRunDate.json');
+
+
+
+function getLastRunDate() {
+  if (fs.existsSync(lastRunFilePath)) {
+    const lastRun = JSON.parse(fs.readFileSync(lastRunFilePath, 'utf8'));
+    return new Date(lastRun.date);
+  }
+  return new Date(0);
+}
+
+
+function saveLastRunDate() {
+  const lastRun = { date: new Date().toISOString() };
+  fs.writeFileSync(lastRunFilePath, JSON.stringify(lastRun), 'utf8');
+}
+
+
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
   const { session, admin } = await authenticate.admin(request);
-
-  const { shop, } = session
-
+  const { shop } = session;
 
   if (!shop) {
     return redirect("/login");
   }
-  const sesssionData = await prisma.plan.findFirst({
-    where: { userId: session.id }
 
-  })
-  // const session = await db.session.findUnique({
-  //   where: { shop },
-  //   include: { subscriptions: true },
-  // });
 
-  cron.schedule('0 0 * * *', async () => {
+  const lastRunDate = getLastRunDate();
+  const currentDate = new Date();
+  const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
+
+  if (differenceInDays >= 30) {
     try {
-      // Assuming `subscription` is already imported or defined somewhere
+      // Call your subscription logic
       const confirmationUrl = await subscription(prisma, shop);
       const url = await confirmationUrl.json();
 
-      // Log the confirmation URL or perform any further action
       console.log('Confirmation URL:', url.confirmationUrl);
 
-      // Any other logic you want to execute after getting the confirmation URL can go here
+
+      saveLastRunDate();
     } catch (err) {
       console.log("Error in getting confirmation URL:", err);
+    }
+  }
+
+
+  cron.schedule('0 0 * * *', async () => {
+
+    const lastRunDate = getLastRunDate();
+    const currentDate = new Date();
+    const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
+
+    if (differenceInDays >= 30) {
+      try {
+        const confirmationUrl = await subscription(prisma, shop);
+        const url = await confirmationUrl.json();
+        console.log('Confirmation URL:', url.confirmationUrl);
+        saveLastRunDate();
+      } catch (err) {
+        console.log("Error in getting confirmation URL:", err);
+      }
     }
   });
 
@@ -242,17 +275,9 @@ export const loader = async ({ request }) => {
 };
 
 export default function App() {
-  const { apiKey, confirmationUrl } = useLoaderData();
+  const { apiKey,} = useLoaderData();
 
-  // Agar subscription nahi hai toh Pricing Table show karein
 
-  // useEffect(() => {
-  //   if (confirmationUrl) {
-
-  //     window.open(confirmationUrl, "_blank")
-  //   }
-
-  // }, [])
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
       <NavMenu>

@@ -57,7 +57,6 @@ export async function action({ request }) {
 mutation AppSubscriptionCreate {
   appSubscriptionCreate(
     name: "${name} Plan",
-    test: true,
     returnUrl: "https://${shop}/admin/apps/buy-now-ship-later/app",
     lineItems: [
       {
