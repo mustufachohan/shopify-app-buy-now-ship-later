@@ -50,13 +50,14 @@
         })
         .then((data) => {
           console.log('Cart note updated:', data);
-          window.open('/checkout', "_blank");
+        window.location.href = '/checkout'
         })
         .catch((error) => {
           console.error('Error:', error);
         });
     }
   });
+
   {% comment %} const url = new URL(window.location.href);
   const variantId = url?.searchParams.get('variantId');
   console.log(variantId, 'this is variant id');

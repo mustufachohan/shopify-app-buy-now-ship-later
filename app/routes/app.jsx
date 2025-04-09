@@ -357,12 +357,11 @@ export const loader = async ({ request }) => {
       );
       const data = await usageRess.json();
       const planName = data.data.appInstallation.activeSubscriptions[0]?.name
-      console.log(JSON.stringify(data.data.appInstallation.activeSubscriptions, null, 2));
-console.log(planName ,  );
+
 
 
       const ActivePlan = plans.filter((plan) => plan.FullName === planName)
-      console.log(ActivePlan, "ActivePlan");
+  
     if (existingPlan) {
     await prisma.plan.update({
       where: { id: existingPlan.id },
@@ -440,7 +439,7 @@ console.log(planName ,  );
   const plainData = await prisma.plan.findFirst({
     where: { userId: session.id }
   })
-  console.log(plainData, "plainData");
+
 
 
 
@@ -453,7 +452,7 @@ console.log(planName ,  );
       const confirmationUrl = await subscription(prisma, shop);
       const url = await confirmationUrl.json();
 
-      console.log('Confirmation URL:', url.confirmationUrl);
+
 
 
       saveLastRunDate();

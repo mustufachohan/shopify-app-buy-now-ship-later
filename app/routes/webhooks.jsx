@@ -86,11 +86,11 @@ export const action = async ({ request }) => {
           const filterCustomer = orderss.filter(
             (order) => order?.node?.customer?.id === customerId
           );
-
+          const orderStatusName = sessionData.orderStatus.trim().toLowerCase()
           // 👇 Step 2: Filter by tag
           const findOrderWithTag = filterCustomer.filter((cust) => {
-            const tags = (cust?.node?.tags || []).map((tag) => tag.toLowerCase());
-            return tags.includes(sessionData.orderStatus.toLowerCase());
+            const tags = (cust?.node?.tags || []).map((tag) => tag.trim().toLowerCase());
+            return tags.includes(orderStatusName);
           });
 
 
@@ -102,10 +102,11 @@ export const action = async ({ request }) => {
         }
 
 
+        console.log(allMatchingOrders, "allMatchingOrders");
 
 
 
-        console.log(JSON.stringify(allMatchingOrders, null, 2));
+
 
 
 
@@ -194,7 +195,7 @@ export const action = async ({ request }) => {
           );
 
           const removeJsonResponse = await removeResponse.json();
-          console.log(JSON.stringify(removeJsonResponse, null, 2), "remove response");
+          // console.log(JSON.stringify(removeJsonResponse, null, 2), "remove response");
 
           if (removeJsonResponse.errors)
             throw new Error(removeJsonResponse.errors);
@@ -359,17 +360,23 @@ export const action = async ({ request }) => {
         const ordersData = ORderWithTage?.data?.orders;
 
         const orderss = ordersData?.edges || [];
-
+        const orderStatusName = sessionData.orderStatus.trim().toLowerCase();
 
         const filterCustomer = orderss.filter(
           (order) => order?.node?.customer?.id === customerId
         );
+        // console.log(JSON.stringify(filterCustomer, null, 2), "filterCustomer");
+        console.log(orderStatusName, "orderStatusName");
 
         // 👇 Step 2: Filter by tag
         const findOrderWithTag = filterCustomer.filter((cust) => {
-          const tags = (cust?.node?.tags || []).map((tag) => tag.toLowerCase());
-          return tags.includes(sessionData.orderStatus.toLowerCase());
+          const tags = (cust?.node?.tags || []).map(tag => tag.trim().toLowerCase());
+          console.log(tags[0] === orderStatusName, tags[0]);
+
+
+          return tags.includes(orderStatusName);
         });
+        console.log(findOrderWithTag, "findOrderWithTag");
 
 
         allMatchingOrders.push(...findOrderWithTag);
@@ -383,9 +390,9 @@ export const action = async ({ request }) => {
       const orderLength = allMatchingOrders.length
 
 
-      console.log(JSON.stringify(allMatchingOrders, null, 2));
+      // console.log(JSON.stringify(allMatchingOrders, null, 2));
 
-      console.log(shippingType, methodName);
+      console.log(shippingType === methodName);
 
       console.log(orderLength, "orderlength");
       console.log(orderStatuss, "orderStatuss")
