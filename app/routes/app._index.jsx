@@ -884,22 +884,7 @@ export default function Index() {
                       ),
                   })),
                 },
-                {
-                  title: "Select Zone",
-                  actions: allZones?.length
-                    ? allZones?.map((zone) => ({
-                        content: zone?.name,
-                        accessibilityLabel: `Select ${zone?.name}`,
-                        onAction: () => setSelectedZones(zone?.id),
-                      }))
-                    : [
-                        {
-                          content: "Please select a profile",
-                          accessibilityLabel: "No zones available",
-                          onAction: () => {},
-                        },
-                      ],
-                },
+
               ]
             : []
         }
@@ -984,33 +969,7 @@ export default function Index() {
                   </Text>
                 </BlockStack>
               </Box>
-              <Card roundedAbove="sm">
-                <BlockStack gap="400">
-                  {/* Corrected Popover */}
-                  <Popover
-                    active={popoverActive}
-                    activator={
-                      <Button onClick={() => setPopoverActive(!popoverActive)}>
-                        {selectedChannel}
-                      </Button>
-                    }
-                    onClose={() => setPopoverActive(false)}
-                  >
-                    <ActionList
-                      items={[
-                        {
-                          content: "Online Store",
-                          onAction: () => handleSelection("Online Store"),
-                        },
-                        {
-                          content: "POS",
-                          onAction: () => handleSelection("POS"),
-                        },
-                      ]}
-                    />
-                  </Popover>
-                </BlockStack>
-              </Card>
+
             </InlineGrid>
           </BlockStack>
         )}
