@@ -1,46 +1,121 @@
 <script>
-  const url = new URL(window.location.href);
-  const variantId = url?.searchParams.get('variantId');
-  console.log(variantId , "this is variant id")
-  if (variantId) {
-    let formData = {
-      items: [{
-        id: String(variantId),
-        quantity: 1,
-        properties: {
-          OrderStatus: "orderDone"
-        }
-      }]
-    };
+  document.addEventListener("DOMContentLoaded", () => {
+    const url = new URL(window.location.href);
+    const variantId = url?.searchParams.get('variantId');
+    console.log(variantId, 'this is variant id');
 
-    fetch(`cart/add.js`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(formData)
-    })
-    .then(response => response.json())
-    .then(data => {
-      fetch('cart/update.js', {
+    if (variantId) {
+      let formData = {
+        items: [
+          {
+            id: parseInt(variantId),
+            quantity: 1,
+            properties: {
+              OrderStatus: 'orderDone',
+            },
+          },
+        ],
+      };
+
+      fetch(window.Shopify.routes.root + 'cart/add.js', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({note: "shipping_fee"})
+        body: JSON.stringify(formData),
       })
-      .then(res=>res.json())
-      .then(data=>{
-        window.location.href = '/checkout'
-      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error('Failed to add item to cart');
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log('Item added to cart:', data);
+
+          // Update cart note
+          return fetch(window.Shopify.routes.root + 'cart/update.js', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ note: 'shipping_fee' }),
+          });
+        })
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error('Failed to update cart note');
+          }
+          return res.json();
+        })
+        .then((data) => {
+          console.log('Cart note updated:', data);
+          window.open('/checkout', "_blank");
+        })
+        .catch((error) => {
+          console.error('Error:', error);
+        });
+    }
+  });
+  {% comment %} const url = new URL(window.location.href);
+  const variantId = url?.searchParams.get('variantId');
+  console.log(variantId, 'this is variant id');
+
+  if (variantId) {
+    let formData = {
+      items: [
+        {
+          id: variantId,
+          quantity: 1,
+          properties: {
+            OrderStatus: 'orderDone',
+          },
+        },
+      ],
+    };
+
+    fetch(window.Shopify.routes.root + 'cart/add.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(formData),
     })
-    .catch((error) => {
-      console.error('Error:', error);
-    });
-  }
+      .then((response) => {
 
+
+        if (!response.ok) {
+          throw new Error('Failed to add item to cart');
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log('Item added to cart:', data);
+
+        // Update cart note
+        return fetch(window.Shopify.routes.root + 'cart/update.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ note: 'shipping_fee' }),
+        });
+      })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Failed to update cart note');
+        }
+        return res.json();
+      })
+      .then((data) => {
+        console.log('Cart note updated:', data);
+        window.open('/checkout' , "_blank") = '/checkout';
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+      });
+  } {% endcomment %}
 </script>
-
 
 {% schema %}
 {
@@ -48,4 +123,3 @@
   "target": "body"
 }
 {% endschema %}
-

@@ -79,11 +79,15 @@ export const loader = async ({ request, params }) => {
   // });
   // console.log(conditions, "conditions");
 
-  const { accessToken } = session;
+  const { accessToken, ore } = session;
+  const orderStatus = session.orderStatus
+  console.log(orderStatus, "orderStatus");
+
+  console.log();
 
   const query = `
               query {
-        orders(first: 250, query: "customer_id:${Number(customerId)} AND tag:'Shipping Pending'") {
+        orders(first: 250, query: "customer_id:${Number(customerId)} AND tag:'${orderStatus}' " ) {
           edges {
             node {
               name
@@ -143,11 +147,12 @@ export const loader = async ({ request, params }) => {
     const data = await response.json();
     var orders = data?.data?.orders?.edges?.length;
     var edges = data?.data?.orders?.edges;
+    console.log(data?.data, "orders", "orderLength", orders);
 
-    console.log(
-      JSON.stringify(data?.data?.orders?.edges, null, 2),
-      "data.data.orders.edges",
-    );
+    // console.log(
+    //   JSON.stringify(data?.data?.orders?.edges, null, 2),
+    //   "data.data.orders.edges",
+    // );
     const allLineItems = edges
       .flatMap((order) => order?.node?.lineItems?.edges || [])
       ?.map((item) => item.node);
@@ -167,7 +172,7 @@ export const loader = async ({ request, params }) => {
     const allShippinglines = edges
       ?.flatMap((order) => order?.node?.shippingLines?.edges || [])
       ?.map((item) => item?.node);
-    console.log(JSON.stringify(allShippinglines, null, 2));
+    // console.log(JSON.stringify(allShippinglines, null, 2));
 
     const currentTotalWeight = edges.reduce(
       (sum, order) => sum + (parseFloat(order.node?.currentTotalWeight) || 0),
@@ -201,7 +206,7 @@ export const loader = async ({ request, params }) => {
       ordersCount,
     ) => {
       const baseShippingFee =
-        countryShipping.shippingFee || session.baseShippingCharges;
+        countryShipping?.shippingFee || session.baseShippingCharges;
       console.log("totalPrice", totalPrice);
       console.log("weight", weight);
       console.log("quantity", quantity);
@@ -273,7 +278,7 @@ export const loader = async ({ request, params }) => {
 
   const productByTage = `
         query GetProductsByTag {
-        products(first: 10, query: "tag:${orders}") {
+        products(first: 10, query: "tag:'${orders}' ") {
         edges {
           node {
             id
@@ -300,7 +305,7 @@ export const loader = async ({ request, params }) => {
     const data = await response.json();
     productTage = data?.data?.products?.edges[0]?.node?.id;
 
-    console.log(productTage, "productTage");
+    // console.log(productTage, "productTage");
   } catch (err) {
     console.log(err, "error");
   }
@@ -338,7 +343,7 @@ export const loader = async ({ request, params }) => {
       const data = await response.json();
       var productId = data?.data?.productCreate?.product?.id;
 
-      console.log(data?.data, "productCreated");
+      // console.log(data?.data, "productCreated");
     } catch (err) {
       console.log(err, "error");
       console.log(data, "errr");
@@ -383,7 +388,7 @@ export const loader = async ({ request, params }) => {
       variantId =
         PRice?.data?.productVariantsBulkCreate?.productVariants[0]?.id;
 
-      console.log(variantId, "VarientID");
+      // console.log(variantId, "VarientID");
     } catch (err) {
       console.log(err, "error");
     }
@@ -451,7 +456,7 @@ export const loader = async ({ request, params }) => {
 
       const data = await response.json();
       var locationID = data?.data?.locations?.edges[1]?.node?.id;
-      console.log(locationID, "locationId");
+      // console.log(locationID, "locationId");
     } catch (err) {
       console.log(err?.data?.message, "error");
     }
@@ -508,7 +513,7 @@ export const loader = async ({ request, params }) => {
 
       var data = await response.json();
 
-      console.log(data?.data, "inventoryItemAdd");
+      // console.log(data?.data, "inventoryItemAdd");
     } catch (err) {
       console.log(err, "error");
       console.log(data?.data?.userErros);
@@ -554,7 +559,7 @@ export const loader = async ({ request, params }) => {
       var publicationidOnlineStore =
         data?.data?.publications?.edges[2]?.node?.id;
 
-      console.log(data?.data?.publications, "publication");
+      // console.log(data?.data?.publications, "publication");
     } catch (err) {
       console.log(err, "error");
     }
@@ -595,7 +600,11 @@ export const loader = async ({ request, params }) => {
 
     console.log("redirecting");
     console.log(variantId, "Variant Id");
-    redirectUrl = `https://${shop}?variantId=${variantId.split("/").pop() || ProductVarienID.split("/").pop()}&action=buynow`;
+    console.log(ProductVarienID, "ProductVarienID");
+    const cleanVariantId = variantId && variantId.includes('/')
+    ? variantId.split('/').pop()
+    : ProductVarienID?.split('/').pop();
+    redirectUrl = `https://${shop}?variantId=${variantId?.split("/").pop() || ProductVarienID?.split("/").pop()}&action=buynow`;
 
     try {
       const response = await fetch(
@@ -614,11 +623,11 @@ export const loader = async ({ request, params }) => {
       const PRice = data;
 
       if (variantId) {
-        redirectUrl = `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`;
+        redirectUrl = `https://${shop}?variantId=${variantId?.split("/").pop()}&action=buynow`;
         return new Response(null, {
           status: 302,
           headers: {
-            Location: `https://${shop}?variantId=${ProductVarienID.split("/").pop()}&action=buynow`,
+            Location: `https://${shop}?variantId=${variantId?.split("/").pop()}&action=buynow`,
           },
         });
       } else {
@@ -651,6 +660,8 @@ export const loader = async ({ request, params }) => {
       }
     `;
     try {
+
+
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
         {
@@ -665,6 +676,8 @@ export const loader = async ({ request, params }) => {
 
       const data = await response.json();
       var ProductVarienID = data?.data?.product.variants.nodes[0]?.id;
+      console.log(data?.data, "ProductVarienID");
+
     } catch (err) {
       console.log(err?.data?.message, "error");
     }
@@ -681,62 +694,6 @@ export const loader = async ({ request, params }) => {
     });
   }
 
-  const htmlContent = `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Please Wait...</title>
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    background-color: #f4f4f4;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    height: 100vh;
-                    margin: 0;
-                }
-                .container {
-                    text-align: center;
-                    background: #ffffff;
-                    padding: 30px;
-                    border-radius: 10px;
-                    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-                }
-                h1 {
-                    color: #007bff;
-                }
-                p {
-                    font-size: 18px;
-                    color: #555;
-                }
-                .loader {
-                    margin-top: 20px;
-                    border: 5px solid #f3f3f3;
-                    border-top: 5px solid #007bff;
-                    border-radius: 50%;
-                    width: 50px;
-                    height: 50px;
-                    animation: spin 1s linear infinite;
-                    display: inline-block;
-                }
-                @keyframes spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <h1>Please Wait...</h1>
-                <p>Your request is being processed.</p>
-                <div class="loader"></div>
-            </div>
-        </body>
-        </html>
-      `;
 
   // return new Response(htmlContent, {
   //   status: 200,

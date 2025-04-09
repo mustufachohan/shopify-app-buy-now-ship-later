@@ -225,15 +225,21 @@ function saveLastRunDate() {
 
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
-  const { session, admin } = await authenticate.admin(request);
+  const { redirected } = redirect()
+  const { session, admin, } = await authenticate.admin(request);
   const { shop } = session;
 
-  if (!shop) {
-    return redirect("/login");
-  }
+
 
 
   const lastRunDate = getLastRunDate();
+  const plainData = await prisma.plan.findFirst({
+    where: { userId: session.id }
+  })
+ console.log(plainData , "plainData");
+
+
+
   const currentDate = new Date();
   const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
 
@@ -276,7 +282,7 @@ export const loader = async ({ request }) => {
 };
 
 export default function App() {
-  const { apiKey,} = useLoaderData();
+  const { apiKey, } = useLoaderData();
 
 
   return (

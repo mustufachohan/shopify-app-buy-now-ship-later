@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://opposition-assess-between-restricted.trycloudflare.com"
+application_url = "https://reduce-agreements-id-morocco.trycloudflare.com"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
@@ -28,9 +28,9 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
-  "https://opposition-assess-between-restricted.trycloudflare.com/auth/callback",
-  "https://opposition-assess-between-restricted.trycloudflare.com/auth/shopify/callback",
-  "https://opposition-assess-between-restricted.trycloudflare.com/api/auth/callback"
+  "https://reduce-agreements-id-morocco.trycloudflare.com/auth/callback",
+  "https://reduce-agreements-id-morocco.trycloudflare.com/auth/shopify/callback",
+  "https://reduce-agreements-id-morocco.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

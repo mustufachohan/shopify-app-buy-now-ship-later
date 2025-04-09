@@ -25,7 +25,7 @@ export const action = async ({ request }) => {
     const onlyCustomerId = payload?.customer?.id;
     const customerEmail = payload?.customer?.email;
     console.log(customerId, "customerId");
-
+    console.log(customerEmail, "customerEmail")
     const sessionData = await prisma.session.findFirst({
       where: { shop },
 
@@ -39,42 +39,110 @@ export const action = async ({ request }) => {
     const { methodName, orderStatus } = sessionData;
     console.log(orderStatuss, "orderStatuss");
     console.log(sessionData.orderStatus, "sessionData.orderStatus")
-
+    const OrderTage = sessionData?.orderStatus
     if (orderStatuss !== undefined) {
       async function addTagsToOrders(customerIds, tags) {
-        const ordersQuery = `
-          query {
-            orders(first: 250, query: "customer_id:${customerIds} AND tag:${sessionData?.orderStatus}) {
-              edges {
-                node {
-                  id
-                  name
+        let hasNextPage = true;
+        let after = null;
+        let allMatchingOrders = [];
+
+        while (hasNextPage) {
+          const ordersResponse = await admin.graphql(
+            `#graphql
+            query GetOrders($first: Int!, $after: String) {
+            orders(first: $first, after: $after, ) {
+                edges {
+                  cursor
+                  node {
+                    id
+                    name
+                    tags
+                    customer {
+                      id
+                    }
+                  }
+                }
+                pageInfo {
+                  hasNextPage
+                  endCursor
                 }
               }
+            }`,
+            {
+              variables: {
+                first: 50,
+                after: after,
+              },
             }
-          }
-        `;
-
-        const ordersResponse = await fetch(
-          `https://${shop}/admin/api/2024-10/graphql.json`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Shopify-Access-Token": accessToken,
-            },
-            body: JSON.stringify({ query: ordersQuery }),
-          },
-        );
-
-        if (!ordersResponse.ok)
-          throw new Error(
-            `Failed to fetch orders: ${ordersResponse.statusText}`,
           );
 
-        const ordersData = await ordersResponse.json();
-        const orders = ordersData?.data || [];
-        const allORders = orders?.orders?.edges || [];
+          const ORderWithTage = await ordersResponse.json();
+
+          const ordersData = ORderWithTage?.data?.orders;
+
+          const orderss = ordersData?.edges || [];
+
+
+          const filterCustomer = orderss.filter(
+            (order) => order?.node?.customer?.id === customerId
+          );
+
+          // 👇 Step 2: Filter by tag
+          const findOrderWithTag = filterCustomer.filter((cust) => {
+            const tags = (cust?.node?.tags || []).map((tag) => tag.toLowerCase());
+            return tags.includes(sessionData.orderStatus.toLowerCase());
+          });
+
+
+          allMatchingOrders.push(...findOrderWithTag);
+
+          // 👇 Step 4: Handle pagination
+          hasNextPage = ordersData.pageInfo.hasNextPage;
+          after = ordersData.pageInfo.endCursor;
+        }
+
+
+
+
+
+        console.log(JSON.stringify(allMatchingOrders, null, 2));
+
+
+
+
+
+        // const ordersQuery = `
+        //   query {
+        //     orders(first: 250, query: "customer_id:${customerIds} AND tag:${sessionData?.orderStatus} " ) {
+        //       edges {
+        //         node {
+        //           id
+        //           name
+        //         }
+        //       }
+        //     }
+        //   }
+        // `;
+
+        // const ordersResponse = await fetch(
+        //   `https://${shop}/admin/api/2024-10/graphql.json`,
+        //   {
+        //     method: "POST",
+        //     headers: {
+        //       "Content-Type": "application/json",
+        //       "X-Shopify-Access-Token": accessToken,
+        //     },
+        //     body: JSON.stringify({ query: ordersQuery }),
+        //   },
+        // );
+
+        // if (!ordersResponse.ok)
+        //   throw new Error(
+        //     `Failed to fetch orders: ${ordersResponse.statusText}`,
+        //   );
+
+
+        const allORders = allMatchingOrders || [];
         const addTagsMutation = `
           mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
           `;
@@ -126,14 +194,15 @@ export const action = async ({ request }) => {
           );
 
           const removeJsonResponse = await removeResponse.json();
-          console.log(removeJsonResponse, "remove response");
+          console.log(JSON.stringify(removeJsonResponse, null, 2), "remove response");
 
           if (removeJsonResponse.errors)
             throw new Error(removeJsonResponse.errors);
         }
+
       }
 
-      await addTagsToOrders(onlyCustomerId, ["Dispatched"]);
+      await addTagsToOrders(customerId, ["Dispatched"]);
 
       const gid = `gid://shopify/Product/${productId}`;
       const mutation = `
@@ -239,7 +308,7 @@ export const action = async ({ request }) => {
                   tagsAdd(id: $id, tags: $tags) {
                     node {
                       id
-                          }
+                   }
                     userErrors {
                       field
                       message
@@ -310,61 +379,64 @@ export const action = async ({ request }) => {
         after = ordersData.pageInfo.endCursor;
       }
 
-      // ✅ DONE — Final Result
-      const orderLenght = allMatchingOrders.length
-      // console.log("Total Matching Orders Found:", allMatchingOrders.length);
-      // console.log(JSON.stringify(allMatchingOrders, null, 2), "📦 Matching Orders");
+
+      const orderLength = allMatchingOrders.length
+
+
+      console.log(JSON.stringify(allMatchingOrders, null, 2));
+
       console.log(shippingType, methodName);
 
-      console.log(orderLenght, "orderlength");
-
+      console.log(orderLength, "orderlength");
+      console.log(orderStatuss, "orderStatuss")
 
       if (shippingType === methodName) {
-        if (!orderStatuss) {
-          const shopEmailQuery = `
+
+        const shopEmailQuery = `
         query GetShopEmail {
           shop {
             email
           }
         }
       `;
-          try {
-            const shopEMail = await fetch(
-              `https://${shop}/admin/api/2024-10/graphql.json`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-Shopify-Access-Token": accessToken,
-                },
-                body: JSON.stringify({ query: shopEmailQuery }),
+        try {
+          const shopEMail = await fetch(
+            `https://${shop}/admin/api/2024-10/graphql.json`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Shopify-Access-Token": accessToken,
               },
-            );
-            const data = await shopEMail.json();
-            var emails = data?.data?.shop?.email;
-            console.log(emails, "emails");
+              body: JSON.stringify({ query: shopEmailQuery }),
+            },
+          );
+          const data = await shopEMail.json();
+          var emails = data?.data?.shop?.email;
+          console.log(emails, "emails");
 
-          } catch (err) {
-            console.log(err, "err");
-          }
+        } catch (err) {
+          console.log(err, "err");
+        }
 
-          // const api = await fetch(
-          //   `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`,
-          //   {
-          //     method: "GET",
-          //     headers: {
-          //       "Content-Type": "application/json",
-          //     },
-          //   },
-          // );
-          // const data = await api.json();
-          // var url = await data?.redirectTo;
-          // console.log(await data?.redirectTo, "redirectURL");
+        // const api = await fetch(
+        //   `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`,
+        //   {
+        //     method: "GET",
+        //     headers: {
+        //       "Content-Type": "application/json",
+        //     },
+        //   },
+        // );
+        // const data = await api.json();
+        // var url = await data?.redirectTo;
+        // console.log(await data?.redirectTo, "redirectURL");
 
-          const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
+        const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
+        console.log(url, "url");
 
-          const Initemail = await admin.graphql(
-            `#graphql
+        const Initemail = await admin.graphql(
+          `#graphql
             mutation CustomerSendAccountInviteEmail($customerId: ID!, $email: EmailInput!) {
               customerSendAccountInviteEmail(customerId: $customerId, email: $email) {
                 customer {
@@ -376,14 +448,14 @@ export const action = async ({ request }) => {
                 }
               }
             }`,
-            {
-              variables: {
-                customerId: customerId,
-                email: {
-                  to: customerEmail,
-                  from: `Your Store ${emails} `,
-                  subject: "Welcome to Our Store",
-                  customMessage: `<!DOCTYPE html>
+          {
+            variables: {
+              customerId: customerId,
+              email: {
+                to: customerEmail,
+                from: emails,
+                subject: "Welcome to Our Store",
+                customMessage: `<!DOCTYPE html>
         <html>
         <head>
           <meta charset="UTF-8">
@@ -443,7 +515,7 @@ export const action = async ({ request }) => {
 
         <div class="container">
           <h2>Shipping Orders Pending</h2>
-          <p> You have <strong>${orderLenght + 1}</strong> Pending Confirmation.</p>
+          <p> You have <strong>${orderLength}</strong> Pending Confirmation.</p>
 
           <a href="${url}"  style="display: inline-block; padding: 14px 28px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s ease;">SHIP PENDING ORDERS NOW </a>
 
@@ -454,23 +526,27 @@ export const action = async ({ request }) => {
         </html>
 
       `,
-                },
               },
             },
-          );
+          },
+        );
+        console.log(Initemail.data)
+        if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
+          const { userErrors } =
+            Initemail.data.customerSendAccountInviteEmail;
+          console.log(userErrors, "userErrors");
 
-          if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
-            const { userErrors } =
-              Initemail.data.customerSendAccountInviteEmail;
-            if (userErrors && userErrors.length > 0) {
-              console.error("User Errors:", userErrors);
-            } else {
-              console.log("Mutation executed successfully");
-            }
+          if (userErrors && userErrors.length > 0) {
+            console.error("User Errors:", userErrors);
           } else {
-            const JSON = await Initemail.json();
+            console.log("Mutation executed successfully");
           }
+        } else {
+          const JSONs = await Initemail.json();
+          console.log(JSON.stringify(JSONs.data, null, 2), "json Data");
+
         }
+
       }
     }
 
