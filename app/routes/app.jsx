@@ -13,7 +13,7 @@ import cron from "node-cron"
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "../shopify.server";
 import path from "path";
-import fs from "fs/promises"
+import fs from "fs"
 import prisma from "../db.server";
 
 // import prisma from "../db.server.js";
