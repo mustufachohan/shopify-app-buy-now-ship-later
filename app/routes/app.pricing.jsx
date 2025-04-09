@@ -2,7 +2,7 @@ import { json, Navigate, redirect, useFetcher, useSearchParams } from "@remix-ru
 import { useEffect, useState } from "react";
 import { Page, Card, Button, Layout, BlockStack, Text, Link, Navigation } from "@shopify/polaris";
 import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
+
 
 
 
@@ -20,37 +20,37 @@ export async function action({ request }) {
   const { shop } = session
   console.log(realPrice, "real Price");
 
-  const existingPlan = await prisma.plan.findFirst({
-    where: { userId: session?.id },
-  });
+  // const existingPlan = await prisma.plan.findFirst({
+  //   where: { userId: session?.id },
+  // });
 
-  if (existingPlan) {
-    await prisma.plan.update({
-      where: { id: existingPlan.id },
-      data: {
-        name: plan.name,
-        price: plan.price,
-        extraCharge: plan.extraCharge,
-        limit: plan.limit,
-        realPrice: plan.realPrice,
-        description: plan.description,
-        extraFee: plan.extraFee,
-      },
-    });
-  } else {
-    await prisma.plan.create({
-      data: {
-        name: plan.name,
-        price: plan.price,
-        realPrice: plan.realPrice,
-        extraCharge: plan.extraCharge,
-        limit: plan.limit,
-        description: plan.description,
-        extraFee: plan.extraFee,
-        userId: session.id,
-      },
-    });
-  }
+  // if (existingPlan) {
+  //   await prisma.plan.update({
+  //     where: { id: existingPlan.id },
+  //     data: {
+  //       name: plan.name,
+  //       price: plan.price,
+  //       extraCharge: plan.extraCharge,
+  //       limit: plan.limit,
+  //       realPrice: plan.realPrice,
+  //       description: plan.description,
+  //       extraFee: plan.extraFee,
+  //     },
+  //   });
+  // } else {
+  //   await prisma.plan.create({
+  //     data: {
+  //       name: plan.name,
+  //       price: plan.price,
+  //       realPrice: plan.realPrice,
+  //       extraCharge: plan.extraCharge,
+  //       limit: plan.limit,
+  //       description: plan.description,
+  //       extraFee: plan.extraFee,
+  //       userId: session.id,
+  //     },
+  //   });
+  // }
 
 
   const Subscription = await admin.graphql(`

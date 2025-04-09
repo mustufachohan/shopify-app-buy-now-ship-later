@@ -23,6 +23,10 @@ export const subscription = async (prisma) => {
     userId,
   } = plan;
 
+  if(name === "Enterprise"){
+
+    return null
+  }
   const numericRealPrice = Number(realPrice);
   const numericLimit = Number(limit);
   const numericExtraCharge = Number(extraCharge.replace(/[^0-9.]/g, ""));
@@ -37,7 +41,6 @@ export const subscription = async (prisma) => {
 
     terms += ` + ${extraOrders} extra orders at $${numericExtraCharge} each`;
   }
-
   try {
     const getCurrentApp = `
    query {
