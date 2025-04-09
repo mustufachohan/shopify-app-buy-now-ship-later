@@ -314,6 +314,7 @@ export const action = async ({ request }) => {
       const orderLenght = allMatchingOrders.length
       // console.log("Total Matching Orders Found:", allMatchingOrders.length);
       // console.log(JSON.stringify(allMatchingOrders, null, 2), "📦 Matching Orders");
+console.log(shippingType , methodName);
 
 
 
@@ -379,7 +380,7 @@ export const action = async ({ request }) => {
                 customerId: customerId,
                 email: {
                   to: customerEmail,
-                  from: "Your Store <developers@qfnetwork.org>",
+                  from: `Your Store ${emails} `,
                   subject: "Welcome to Our Store",
                   customMessage: `<!DOCTYPE html>
         <html>
