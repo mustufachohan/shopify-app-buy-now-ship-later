@@ -314,8 +314,9 @@ export const action = async ({ request }) => {
       const orderLenght = allMatchingOrders.length
       // console.log("Total Matching Orders Found:", allMatchingOrders.length);
       // console.log(JSON.stringify(allMatchingOrders, null, 2), "📦 Matching Orders");
-console.log(shippingType , methodName);
+      console.log(shippingType, methodName);
 
+      console.log(orderLenght, "orderlength");
 
 
       if (shippingType === methodName) {
