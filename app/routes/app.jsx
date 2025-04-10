@@ -221,7 +221,6 @@ function saveLastRunDate() {
   const lastRun = { date: new Date().toISOString() };
   fs.writeFileSync(lastRunFilePath, JSON.stringify(lastRun), 'utf8');
 }
-
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
   const { session, admin } = await authenticate.admin(request);
@@ -280,6 +279,7 @@ export const loader = async ({ request }) => {
   ];
 
   try {
+    // Step 1: Get current app installation ID
     const getCurrentApp = `
       query {
         currentAppInstallation {
@@ -304,20 +304,17 @@ export const loader = async ({ request }) => {
 
     if (!installAppId) {
       console.error("Subscription Error:", subscriptionData?.errors);
-      
       return json(
         {
           error: "Subscription installAppId not found.",
           details: subscriptionData?.errors,
-          apiKey
+          apiKey,
         },
-
         { status: 400 }
-
       );
-
     }
 
+    // Step 2: Get active subscription plan
     const getActiveSubscription = `
       query {
         appInstallation(id: "${installAppId}") {
@@ -369,46 +366,65 @@ export const loader = async ({ request }) => {
     );
 
     const data = await usageRes.json();
-    const planName = data?.data?.appInstallation?.activeSubscriptions?.[0]?.name;
-    const activePlan = plans.find((plan) => plan.FullName === planName);
+    const planName =
+      data?.data?.appInstallation?.activeSubscriptions?.[0]?.name;
 
-    if (activePlan) {
-      if (existingPlan) {
-        await prisma.plan.update({
-          where: { id: existingPlan.id },
-          data: {
-            name: activePlan.name,
-            price: activePlan.price,
-            extraCharge: activePlan.extraCharge,
-            limit: activePlan.limit,
-            realPrice: activePlan.realPrice,
-            description: activePlan.description,
-            extraFee: activePlan.extraFee,
-          },
-        });
-        return json({apiKey})
-      } else {
-        await prisma.plan.create({
-          data: {
-            name: activePlan.name,
-            price: activePlan.price,
-            realPrice: activePlan.realPrice,
-            extraCharge: activePlan.extraCharge,
-            limit: activePlan.limit,
-            description: activePlan.description,
-            extraFee: activePlan.extraFee,
-            userId: session.id,
-          },
-        });
-      }
-      return json({apiKey})
+    if (!planName) {
+      return json(
+        {
+          error: "No active subscription found.",
+          apiKey,
+        },
+        { status: 404 }
+      );
     }
 
+    const activePlan = plans.find((plan) => plan.FullName === planName);
+
+    if (!activePlan) {
+      return json(
+        {
+          error: `Active plan "${planName}" not found in local plans.`,
+          apiKey,
+        },
+        { status: 404 }
+      );
+    }
+
+    // Step 3: Update or create plan in DB
+    if (existingPlan) {
+      await prisma.plan.update({
+        where: { id: existingPlan.id },
+        data: {
+          name: activePlan.name,
+          price: activePlan.price,
+          extraCharge: activePlan.extraCharge,
+          limit: activePlan.limit,
+          realPrice: activePlan.realPrice,
+          description: activePlan.description,
+          extraFee: activePlan.extraFee,
+        },
+      });
+    } else {
+      await prisma.plan.create({
+        data: {
+          name: activePlan.name,
+          price: activePlan.price,
+          realPrice: activePlan.realPrice,
+          extraCharge: activePlan.extraCharge,
+          limit: activePlan.limit,
+          description: activePlan.description,
+          extraFee: activePlan.extraFee,
+          userId: session.id,
+        },
+      });
+    }
   } catch (error) {
     console.error("GraphQL error:", error);
-    return json({ error: error.message }, { status: 500 } , {apiKey});
+    return json({ error: error.message, apiKey }, { status: 500 });
   }
 
+  // Step 4: Handle subscription renewal based on date difference
   const lastRunDate = getLastRunDate();
   const currentDate = new Date();
   const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
@@ -423,6 +439,7 @@ export const loader = async ({ request }) => {
     }
   }
 
+  // Step 5: Schedule future checks with cron
   cron.schedule("0 0 * * *", async () => {
     const lastRun = getLastRunDate();
     const now = new Date();
@@ -440,8 +457,8 @@ export const loader = async ({ request }) => {
     }
   });
 
-  // ✅ Return only what’s necessary
-  return json({ apiKey });
+  // ✅ Always return something
+  return json({ message: "Plan synced successfully.", apiKey });
 };
 
 export default function App() {
