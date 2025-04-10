@@ -222,72 +222,70 @@ function saveLastRunDate() {
   fs.writeFileSync(lastRunFilePath, JSON.stringify(lastRun), 'utf8');
 }
 
-
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
-  const { redirected } = redirect()
-  const { session, admin, } = await authenticate.admin(request);
-  const { shop } = session;
-  const accessToken = session.accessToken
+  const { session, admin } = await authenticate.admin(request);
+  const { shop, accessToken } = session;
+  const apiKey = process.env.SHOPIFY_API_KEY || "";
 
   const existingPlan = await prisma.plan.findFirst({
     where: { userId: session?.id },
   });
+
   const plans = [
     {
       id: "starter",
       name: "Starter",
       price: "$12/mo",
-      FullName : "Starter Plan",
+      FullName: "Starter Plan",
       limit: "100",
       realPrice: "12",
       description: "100 Free Orders Per Month",
       extraFee: "$0.08 per extra order",
       extraCharge: "0.08",
-
     },
     {
       id: "growth",
       name: "Growth",
       price: "$39/mo",
-      FullName : "Growth Plan",
+      FullName: "Growth Plan",
       limit: "500",
       realPrice: "39",
       description: "500 Free Orders Per Month",
       extraFee: "$0.07 per extra order",
-      extraCharge: "$0.07",
-
+      extraCharge: "0.07",
     },
     {
       id: "hustler",
       name: "Hustler",
-      limit: "1,000",
       price: "$69/mo",
-      FullName : "Hustler Plan",
+      FullName: "Hustler Plan",
+      limit: "1,000",
       realPrice: "69",
       description: "1,000 Free Orders Per Month",
       extraFee: "$0.06 per extra order",
-      extraCharge: "0.06"
+      extraCharge: "0.06",
     },
     {
       id: "enterprise",
       name: "Enterprise",
-      limit: "Unlimited Orders",
       price: "$99/mo",
+      FullName: "Enterprise Plan",
+      limit: "Unlimited Orders",
       realPrice: "99",
-      FullName : "Enterprise Plan",
       description: "Unlimited Orders",
       extraFee: "No extra fee",
-      extraCharge: "0"
+      extraCharge: "0",
     },
   ];
+
   try {
     const getCurrentApp = `
-   query {
-  currentAppInstallation {
-    id
-  }
-} `;
+      query {
+        currentAppInstallation {
+          id
+        }
+      }`;
 
     const subscriptionRes = await fetch(
       `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -298,195 +296,150 @@ export const loader = async ({ request }) => {
           "X-Shopify-Access-Token": accessToken,
         },
         body: JSON.stringify({ query: getCurrentApp }),
-      },
+      }
     );
 
     const subscriptionData = await subscriptionRes.json();
-    const responseData = subscriptionData;
-    const installAppId = responseData.data.currentAppInstallation.id;
+    const installAppId = subscriptionData?.data?.currentAppInstallation?.id;
 
-    if (installAppId) {
-      const getActiveSubscription = `
-      query GetActiveSubscriptions {
-  appInstallation(id: "${installAppId}") {
-    activeSubscriptions {
-      id
-      name
-      status
-      createdAt
-      currentPeriodEnd
-      lineItems {
-      id
-        plan {
-          pricingDetails {
-            ...on AppRecurringPricing {
-              interval
-              price {
-                amount
-                currencyCode
-              }
-            }
-            ...on AppUsagePricing {
-              terms
-              cappedAmount {
-                amount
-                currencyCode
-              }
-              balanceUsed {
-                amount
-                currencyCode
+    if (!installAppId) {
+      console.error("Subscription Error:", subscriptionData?.errors);
+      return json(
+        {
+          error: "Subscription installAppId not found.",
+          details: subscriptionData?.errors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const getActiveSubscription = `
+      query {
+        appInstallation(id: "${installAppId}") {
+          activeSubscriptions {
+            id
+            name
+            status
+            createdAt
+            currentPeriodEnd
+            lineItems {
+              id
+              plan {
+                pricingDetails {
+                  ...on AppRecurringPricing {
+                    interval
+                    price {
+                      amount
+                      currencyCode
+                    }
+                  }
+                  ...on AppUsagePricing {
+                    terms
+                    cappedAmount {
+                      amount
+                      currencyCode
+                    }
+                    balanceUsed {
+                      amount
+                      currencyCode
+                    }
+                  }
+                }
               }
             }
           }
         }
+      }`;
+
+    const usageRes = await fetch(
+      `https://${shop}/admin/api/2024-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: getActiveSubscription }),
+      }
+    );
+
+    const data = await usageRes.json();
+    const planName = data?.data?.appInstallation?.activeSubscriptions?.[0]?.name;
+    const activePlan = plans.find((plan) => plan.FullName === planName);
+
+    if (activePlan) {
+      if (existingPlan) {
+        await prisma.plan.update({
+          where: { id: existingPlan.id },
+          data: {
+            name: activePlan.name,
+            price: activePlan.price,
+            extraCharge: activePlan.extraCharge,
+            limit: activePlan.limit,
+            realPrice: activePlan.realPrice,
+            description: activePlan.description,
+            extraFee: activePlan.extraFee,
+          },
+        });
+      } else {
+        await prisma.plan.create({
+          data: {
+            name: activePlan.name,
+            price: activePlan.price,
+            realPrice: activePlan.realPrice,
+            extraCharge: activePlan.extraCharge,
+            limit: activePlan.limit,
+            description: activePlan.description,
+            extraFee: activePlan.extraFee,
+            userId: session.id,
+          },
+        });
       }
     }
-  }
-}
-      `;
-      const usageRess = await fetch(
-        `https://${shop}/admin/api/2024-10/graphql.json`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Shopify-Access-Token": accessToken,
-          },
-          body: JSON.stringify({ query: getActiveSubscription }),
-        },
-      );
-      const data = await usageRess.json();
-      const planName = data.data.appInstallation.activeSubscriptions[0]?.name
-
-
-
-      const ActivePlan = plans.filter((plan) => plan.FullName === planName)
-  
-    if (existingPlan) {
-    await prisma.plan.update({
-      where: { id: existingPlan.id },
-      data: {
-        name: ActivePlan[0].name,
-        price: ActivePlan[0].price,
-        extraCharge: ActivePlan[0].extraCharge,
-        limit: ActivePlan[0].limit,
-        realPrice: ActivePlan[0].realPrice,
-        description: ActivePlan[0].description,
-        extraFee: ActivePlan[0].extraFee,
-      },
-    });
-  } else {
-    await prisma.plan.create({
-      data: {
-        name: ActivePlan[0].name,
-        price: ActivePlan[0].price,
-        realPrice: ActivePlan[0].realPrice,
-        extraCharge: ActivePlan[0].extraCharge,
-        limit: ActivePlan[0].limit,
-        description: ActivePlan[0].description,
-        extraFee: ActivePlan[0].extraFee,
-        userId: session.id,
-      },
-    });
-  }
-    } else {
-      console.error("Subscription Error:", responseData?.userErrors);
-      return new Response(
-        JSON.stringify({
-          error: "Subscription creation failed.",
-          details: responseData?.userErrors || "Unknown error occurred.",
-        }),
-        { status: 400, headers: { "Content-Type": "application/json" } },
-      );
-    }
   } catch (error) {
+    console.error("GraphQL error:", error);
     return json({ error: error.message }, { status: 500 });
   }
-  // if (existingPlan) {
-  //   await prisma.plan.update({
-  //     where: { id: existingPlan.id },
-  //     data: {
-  //       name: plan.name,
-  //       price: plan.price,
-  //       extraCharge: plan.extraCharge,
-  //       limit: plan.limit,
-  //       realPrice: plan.realPrice,
-  //       description: plan.description,
-  //       extraFee: plan.extraFee,
-  //     },
-  //   });
-  // } else {
-  //   await prisma.plan.create({
-  //     data: {
-  //       name: plan.name,
-  //       price: plan.price,
-  //       realPrice: plan.realPrice,
-  //       extraCharge: plan.extraCharge,
-  //       limit: plan.limit,
-  //       description: plan.description,
-  //       extraFee: plan.extraFee,
-  //       userId: session.id,
-  //     },
-  //   });
-  // }
-
-
-
-
-
 
   const lastRunDate = getLastRunDate();
-  const plainData = await prisma.plan.findFirst({
-    where: { userId: session.id }
-  })
-
-
-
-
   const currentDate = new Date();
   const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
 
   if (differenceInDays >= 30) {
     try {
-      // Call your subscription logic
       const confirmationUrl = await subscription(prisma, shop);
-      const url = await confirmationUrl.json();
-
-
-
-
+      await confirmationUrl.json();
       saveLastRunDate();
     } catch (err) {
-      console.log("Error in getting confirmation URL:", err);
+      console.error("Error in subscription renewal:", err);
     }
   }
 
+  cron.schedule("0 0 * * *", async () => {
+    const lastRun = getLastRunDate();
+    const now = new Date();
+    const daysPassed = (now - lastRun) / (1000 * 3600 * 24);
 
-  cron.schedule('0 0 * * *', async () => {
-
-    const lastRunDate = getLastRunDate();
-    const currentDate = new Date();
-    const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
-
-    if (differenceInDays >= 30) {
+    if (daysPassed >= 30) {
       try {
         const confirmationUrl = await subscription(prisma, shop);
-        const url = await confirmationUrl.json();
-        console.log('Confirmation URL:', url.confirmationUrl);
+        const result = await confirmationUrl.json();
+        console.log("Confirmation URL:", result.confirmationUrl);
         saveLastRunDate();
       } catch (err) {
-        console.log("Error in getting confirmation URL:", err);
+        console.error("Scheduled subscription error:", err);
       }
     }
   });
 
-
-  return { apiKey: process.env.SHOPIFY_API_KEY };
+  // ✅ Return only what’s necessary
+  return json({ apiKey });
 };
 
 export default function App() {
   const { apiKey, } = useLoaderData();
 
+console.log(apiKey ,"apikay");
 
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
