@@ -126,7 +126,7 @@ export const action = async ({ request }) => {
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
   const orderStatusName = formData.get("OrderStatus")
-  console.log(orderStatusName, "Order Status")
+
   let profiles = [];
   try {
     profiles = JSON.parse(selectedProfile || "[]");
@@ -291,7 +291,7 @@ export default function Index() {
   const [ShippingMethodName, setShppingMethodName] = useState();
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
-  const [OrderStatus, setOrderStatus] = useState();
+  const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
   console.log(OrderStatus, "ORderStatus");
 
   const [selected, setSelected] = useState([]);
@@ -390,6 +390,7 @@ export default function Index() {
     formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("UpdateShippingDefenation", updateSHippingDefination);
+
     formData.append("OrderStatus", OrderStatus);
 
     fetcher.submit(formData, {
