@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://duck-closest-rare-biodiversity.trycloudflare.com"
+application_url = "https://filing-moves-needle-mae.trycloudflare.com"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
@@ -28,9 +28,9 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
-  "https://duck-closest-rare-biodiversity.trycloudflare.com/auth/callback",
-  "https://duck-closest-rare-biodiversity.trycloudflare.com/auth/shopify/callback",
-  "https://duck-closest-rare-biodiversity.trycloudflare.com/api/auth/callback"
+  "https://filing-moves-needle-mae.trycloudflare.com/auth/callback",
+  "https://filing-moves-needle-mae.trycloudflare.com/auth/shopify/callback",
+  "https://filing-moves-needle-mae.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

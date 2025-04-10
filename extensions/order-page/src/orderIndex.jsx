@@ -92,7 +92,7 @@ function App() {
     fetchShopName();
   }, []);
   const checkout = async () => {
-    const url = `https://story-stan-tcp-functioning.trycloudflare.com/api/shipNow/${id}/${withoutProtocol}`;
+    const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${id}/${withoutProtocol}`;
 
     try {
       const response = await fetch(url);

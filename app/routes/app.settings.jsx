@@ -292,7 +292,7 @@ export default function Index() {
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
   const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
-  console.log(OrderStatus, "ORderStatus");
+  console.log(OrderStatus, "ORderStatus");  
 
   const [selected, setSelected] = useState([]);
   const [selectedZones, setSelectedZones] = useState([]);
