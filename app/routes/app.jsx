@@ -304,13 +304,18 @@ export const loader = async ({ request }) => {
 
     if (!installAppId) {
       console.error("Subscription Error:", subscriptionData?.errors);
+      
       return json(
         {
           error: "Subscription installAppId not found.",
           details: subscriptionData?.errors,
+          apiKey
         },
+
         { status: 400 }
+
       );
+
     }
 
     const getActiveSubscription = `
@@ -381,6 +386,7 @@ export const loader = async ({ request }) => {
             extraFee: activePlan.extraFee,
           },
         });
+        return json({apiKey})
       } else {
         await prisma.plan.create({
           data: {
@@ -395,10 +401,12 @@ export const loader = async ({ request }) => {
           },
         });
       }
+      return json({apiKey})
     }
+
   } catch (error) {
     console.error("GraphQL error:", error);
-    return json({ error: error.message }, { status: 500 });
+    return json({ error: error.message }, { status: 500 } , {apiKey});
   }
 
   const lastRunDate = getLastRunDate();
