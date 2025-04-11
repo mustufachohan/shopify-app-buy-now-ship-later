@@ -24,7 +24,7 @@ const shopify = shopifyApp({
   webhooks: {
     APP_UNINSTALLED: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks",
+      callbackUrl: "/webhooks.app.uninstalled",
     },
     ORDERS_CREATE: {
       deliveryMethod: DeliveryMethod.Http,
