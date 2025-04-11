@@ -1390,7 +1390,7 @@ export default function Index() {
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("UpdateShippingDefenation", updateSHippingDefination);
 
-    formData.append("OrderStatus", OrderStatus);
+
 
     fetcher.submit(formData, {
       method: "POST",

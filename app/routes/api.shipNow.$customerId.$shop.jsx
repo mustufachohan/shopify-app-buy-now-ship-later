@@ -254,9 +254,10 @@ export const loader = async ({ request, params }) => {
         const discountedShippingFee =
           baseShippingFee * (1 - discountAmount / 100);
 
+        console.log(discountedShippingFee, "discountedShippingFee")
         // Multiply by number of orders
         const totalShippingFee = Math.max(0, discountedShippingFee);
-
+        console.log(totalShippingFee, "totalShippingFee")
         return totalShippingFee;
       }
 
@@ -601,8 +602,8 @@ export const loader = async ({ request, params }) => {
     console.log(variantId, "Variant Id");
     console.log(ProductVarienID, "ProductVarienID");
     const cleanVariantId = variantId && variantId.includes('/')
-    ? variantId.split('/').pop()
-    : ProductVarienID?.split('/').pop();
+      ? variantId.split('/').pop()
+      : ProductVarienID?.split('/').pop();
     redirectUrl = `https://${shop}?variantId=${variantId?.split("/").pop() || ProductVarienID?.split("/").pop()}&action=buynow`;
 
     try {

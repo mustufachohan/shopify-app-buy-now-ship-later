@@ -433,7 +433,7 @@ console.log(payload, "payload")
         // var url = await data?.redirectTo;
         // console.log(await data?.redirectTo, "redirectURL");
 
-        const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
+        const url = `${process.env.SHOPIFY_APP_URL}api/shipNow/${onlyCustomerId}/${shop}`;
 
 
         const Initemail = await admin.graphql(

@@ -26,7 +26,10 @@ const ConditionSettings = () => {
   };
 
   const removeCondition = (index) => {
-    setConditions(conditions.filter((_, i) => i !== index));
+    // setConditions(conditions.filter((_, i) => i !== index));
+
+ 
+
   };
 
   const updateCondition = (index, field, value) => {
