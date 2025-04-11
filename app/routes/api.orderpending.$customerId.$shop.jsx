@@ -1,5 +1,5 @@
 import prisma from "../db.server";
-import { authenticate } from "../shopify.server";
+
 export const loader = async ({ request, params }) => {
   const { customerId, shop } = params;
   console.log(customerId, "customer id");
@@ -130,7 +130,7 @@ export const loader = async ({ request, params }) => {
       return tags.includes("dispatched") || tags.includes(orderStatusName.trim().toLowerCase())
     });
     console.log(JSON.stringify(data.splice(1, 4), null, 2), "filterORderWithTag");
-    
+
     return new Response(JSON.stringify({ data }), {
       status: 200,
       headers: {
