@@ -5,7 +5,7 @@
     console.log(variantId, 'this is variant id');
 
     if (variantId) {
-      let formData = {
+      const formData = {
         items: [
           {
             id: parseInt(variantId),
@@ -17,7 +17,7 @@
         ],
       };
 
-      fetch(window.Shopify.routes.root + 'cart/add.js', {
+      fetch(`cart/add.js`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -34,7 +34,7 @@
           console.log('Item added to cart:', data);
 
           // Update cart note
-          return fetch(window.Shopify.routes.root + 'cart/update.js', {
+          return fetch(`cart/update.js`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -50,72 +50,14 @@
         })
         .then((data) => {
           console.log('Cart note updated:', data);
-        window.location.href = '/checkout'
+          console.log(data ,"data")
+          window.open('/checkout', '_blank');
         })
         .catch((error) => {
           console.error('Error:', error);
         });
     }
   });
-
-  {% comment %} const url = new URL(window.location.href);
-  const variantId = url?.searchParams.get('variantId');
-  console.log(variantId, 'this is variant id');
-
-  if (variantId) {
-    let formData = {
-      items: [
-        {
-          id: variantId,
-          quantity: 1,
-          properties: {
-            OrderStatus: 'orderDone',
-          },
-        },
-      ],
-    };
-
-    fetch(window.Shopify.routes.root + 'cart/add.js', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(formData),
-    })
-      .then((response) => {
-
-
-        if (!response.ok) {
-          throw new Error('Failed to add item to cart');
-        }
-        return response.json();
-      })
-      .then((data) => {
-        console.log('Item added to cart:', data);
-
-        // Update cart note
-        return fetch(window.Shopify.routes.root + 'cart/update.js', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ note: 'shipping_fee' }),
-        });
-      })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error('Failed to update cart note');
-        }
-        return res.json();
-      })
-      .then((data) => {
-        console.log('Cart note updated:', data);
-        window.open('/checkout' , "_blank") = '/checkout';
-      })
-      .catch((error) => {
-        console.error('Error:', error);
-      });
-  } {% endcomment %}
 </script>
 
 {% schema %}

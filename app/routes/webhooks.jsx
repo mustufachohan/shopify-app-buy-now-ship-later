@@ -30,7 +30,7 @@ export const action = async ({ request }) => {
       where: { shop },
 
     });
-    const tagNeedTobeAdded = sessionData.orderStatus
+    const tagNeedTobeAdded = sessionData.orderStatus.trim()
 
     if (!sessionData) {
       throw new Error(`No session found for shop: ${shop}`);
