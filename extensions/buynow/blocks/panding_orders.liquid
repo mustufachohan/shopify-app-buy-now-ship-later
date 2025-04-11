@@ -530,7 +530,7 @@
  const  shipNowLink = document.getElementById('shipNowLink')
 
  var shop = Shopify.shop;
- const apiUrl  = `https://character-eagle-elizabeth-edition.trycloudflare.com/api/shipNow/${customerId}/${shop}`
+ const apiUrl  = `https://addora.app/api/shipNow/${customerId}/${shop}`
 
  shipNowLink.setAttribute('href', apiUrl);
 
@@ -552,7 +552,7 @@
 
       async function fetchOrders() {
         try {
-          const response = await fetch(`https://character-eagle-elizabeth-edition.trycloudflare.com/api/orderpending/${customerId}/${shops}`);
+          const response = await fetch(`https://addora.app/api/orderpending/${customerId}/${shops}`);
           const data = await response.json();
           console.log('Fetched Orders:', data);
 
