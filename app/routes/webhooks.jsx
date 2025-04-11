@@ -14,7 +14,7 @@ export const action = async ({ request }) => {
     }
 
     const { accessToken, } = session;
-    console.log("i am calling");
+console.log(payload, "payload")
 
     const orderID = payload?.admin_graphql_api_id;
     const orderNote = payload;
@@ -24,8 +24,7 @@ export const action = async ({ request }) => {
     const customerId = payload?.customer?.admin_graphql_api_id;
     const onlyCustomerId = payload?.customer?.id;
     const customerEmail = payload?.customer?.email;
-    console.log(customerId, "customerId");
-    console.log(customerEmail, "customerEmail")
+
     const sessionData = await prisma.session.findFirst({
       where: { shop },
 
@@ -37,8 +36,7 @@ export const action = async ({ request }) => {
     }
 
     const { methodName, orderStatus } = sessionData;
-    console.log(orderStatuss, "orderStatuss");
-    console.log(sessionData.orderStatus, "sessionData.orderStatus")
+
     const OrderTage = sessionData?.orderStatus
     if (orderStatuss !== undefined) {
       async function addTagsToOrders(customerIds, tags) {
@@ -102,7 +100,7 @@ export const action = async ({ request }) => {
         }
 
 
-        console.log(allMatchingOrders, "allMatchingOrders");
+
 
 
 
@@ -280,10 +278,10 @@ export const action = async ({ request }) => {
       );
 
       const data = await response.json();
-      const deliveryMethod =
-        data?.data?.order?.shippingLines?.edges[0]?.node?.originalPriceSet
-          ?.presentmentMoney?.amount || "";
-      const customer = data?.data?.order?.customer;
+      // const deliveryMethod =
+      //   data?.data?.order?.shippingLines?.edges[0]?.node?.originalPriceSet
+      //     ?.presentmentMoney?.amount || "";
+      // const customer = data?.data?.order?.customer;
 
 
       // getting shoopName
@@ -299,8 +297,7 @@ export const action = async ({ request }) => {
       // const Shop = await SHopName.json();
       // const shopName = Shop?.data?.shop?.name;
 
-      console.log(shippingType, methodName);
-      console.log("Custom shipping method used", shippingType === methodName);
+
 
       if (shippingType === methodName) {
         const tagResponse = await admin.graphql(
@@ -366,17 +363,16 @@ export const action = async ({ request }) => {
           (order) => order?.node?.customer?.id === customerId
         );
         // console.log(JSON.stringify(filterCustomer, null, 2), "filterCustomer");
-        console.log(orderStatusName, "orderStatusName");
 
         // 👇 Step 2: Filter by tag
         const findOrderWithTag = filterCustomer.filter((cust) => {
           const tags = (cust?.node?.tags || []).map(tag => tag.trim().toLowerCase());
-          console.log(tags[0] === orderStatusName, tags[0]);
+
 
 
           return tags.includes(orderStatusName);
         });
-        console.log(findOrderWithTag, "findOrderWithTag");
+
 
 
         allMatchingOrders.push(...findOrderWithTag);
@@ -392,10 +388,8 @@ export const action = async ({ request }) => {
 
       // console.log(JSON.stringify(allMatchingOrders, null, 2));
 
-      console.log(shippingType === methodName);
 
-      console.log(orderLength, "orderlength");
-      console.log(orderStatuss, "orderStatuss")
+
 
       if (shippingType === methodName) {
 
@@ -420,7 +414,7 @@ export const action = async ({ request }) => {
           );
           const data = await shopEMail.json();
           var emails = data?.data?.shop?.email;
-          console.log(emails, "emails");
+
 
         } catch (err) {
           console.log(err, "err");
@@ -440,7 +434,7 @@ export const action = async ({ request }) => {
         // console.log(await data?.redirectTo, "redirectURL");
 
         const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
-        console.log(url, "url");
+
 
         const Initemail = await admin.graphql(
           `#graphql
@@ -537,7 +531,7 @@ export const action = async ({ request }) => {
             },
           },
         );
-        console.log(Initemail.data)
+
         if (Initemail.data && Initemail.data.customerSendAccountInviteEmail) {
           const { userErrors } =
             Initemail.data.customerSendAccountInviteEmail;
@@ -550,7 +544,7 @@ export const action = async ({ request }) => {
           }
         } else {
           const JSONs = await Initemail.json();
-          console.log(JSON.stringify(JSONs.data, null, 2), "json Data");
+
 
         }
 

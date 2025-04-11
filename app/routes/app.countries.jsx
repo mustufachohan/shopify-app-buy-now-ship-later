@@ -41,18 +41,18 @@ export const loader = async ({ request }) => {
     ]),
   );
 
-  // Map external countries and merge shippingFee from database
+
   const allCountries = data.map((cntry) => ({
-    id: cntry.iso2, // Use country code as ID
-    name: countryShippingMap.get(cntry.iso2)?.name || cntry.name, // Use DB name if exists
+    id: cntry.iso2,
+    name: countryShippingMap.get(cntry.iso2)?.name || cntry.name,
     code: cntry.iso2,
-    shippingFee: countryShippingMap.get(cntry.iso2)?.shippingFee || "", // Use DB shippingFee if exists, otherwise 0
+    shippingFee: countryShippingMap.get(cntry.iso2)?.shippingFee || "",
   }));
 
   return json({ countries: allCountries, baseShippingCharges });
 };
 
-// Update country action function
+
 export const action = async ({ request }) => {
   const { session } = await authenticate.admin(request);
   const formData = await request.formData();
@@ -60,7 +60,7 @@ export const action = async ({ request }) => {
   const name = formData.get("name");
   const shippingFee = parseFloat(formData.get("shippingFee"));
 
-  // Update country in DB
+
   await prisma.countries.upsert({
     where: { code_userId: { code: countryId, userId: session.id } },
     update: { name, shippingFee },
@@ -75,17 +75,17 @@ export default function CountryIndexTable() {
   const resourceName = { singular: "country", plural: "countries" };
   const fetcher = useFetcher();
 
-  // Pagination state
+
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
 
-  // Search state
+
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Editable state
+
   const [editedData, setEditedData] = useState({});
 
-  // Filtered countries based on search query
+
   const filteredCountries = countries.filter(
     (country) =>
       country.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -94,7 +94,7 @@ export default function CountryIndexTable() {
 
   const totalPages = Math.ceil(filteredCountries.length / itemsPerPage);
 
-  // Paginate data
+
   const paginatedCountries = filteredCountries.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
@@ -103,7 +103,7 @@ export default function CountryIndexTable() {
   const { selectedResources, allResourcesSelected, handleSelectionChange } =
     useIndexResourceState(paginatedCountries);
 
-  // Handle search input
+
   const handleSearchChange = useCallback((value) => {
     setSearchQuery(value);
     setCurrentPage(1); // Reset to first page when searching

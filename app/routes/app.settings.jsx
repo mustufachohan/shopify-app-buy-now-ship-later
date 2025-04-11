@@ -292,7 +292,7 @@ export default function Index() {
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
   const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
-  console.log(OrderStatus, "ORderStatus");  
+  console.log(OrderStatus, "ORderStatus");
 
   const [selected, setSelected] = useState([]);
   const [selectedZones, setSelectedZones] = useState([]);
@@ -538,7 +538,7 @@ export default function Index() {
                             ],
                         )
                       }
-                      value={selected?.[0]?.id || ""} // Assuming single selection for now
+                      value={selected?.[0]?.id || ""}
                     />
                   )}
                   <Button
@@ -601,15 +601,7 @@ export default function Index() {
                 paddingInlineStart={{ xs: 400, sm: 0 }}
                 paddingInlineEnd={{ xs: 400, sm: 0 }}
               >
-                <BlockStack gap="400">
-                  <Text as="h3" variant="headingMd">
-                    Define Order statuses
-                  </Text>
-                  <Text as="p" variant="bodyMd">
-                    Define order statuses for before and after the shipping fee
-                    payment.
-                  </Text>
-                </BlockStack>
+               
               </Box>
               <Card roundedAbove="sm">
                 <BlockStack gap="400">
