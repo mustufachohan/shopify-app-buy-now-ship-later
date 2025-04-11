@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://addora.app/"
+application_url = "https://addora.app"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
