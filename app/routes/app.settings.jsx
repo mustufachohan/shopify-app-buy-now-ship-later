@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { json, useFetcher, useLoaderData } from "@remix-run/react";
+import { json, useFetcher, useLoaderData, useNavigate } from "@remix-run/react";
 import {
   Page,
   Layout,
@@ -33,11 +33,7 @@ import {
 } from "@shopify/polaris";
 
 import { authenticate } from "../shopify.server.js";
-import {
-
-  AlertCircleIcon,
-
-} from "@shopify/polaris-icons";
+import { AlertCircleIcon } from "@shopify/polaris-icons";
 import ConditionSettings from "../component/Page.jsx";
 import prisma from "../db.server.js";
 
@@ -51,6 +47,7 @@ export const loader = async ({ request }) => {
     // const existingMethodSetup = await prisma?.session?.findUnique({
     //   where: { shop },
     // });
+    const getPricingpalain = await prisma.plan.findFirst({ where: { userId: session.id } })
 
     const sessionData = await prisma.session.findFirst({ where: { shop } });
 
@@ -106,6 +103,10 @@ export const loader = async ({ request }) => {
       baseShippingCharges: sessionData.baseShippingCharges,
       methodName: sessionData.methodName,
       deliveryProfiles: data.deliveryProfiles,
+      getPricingpalain: getPricingpalain,
+      AfterBilingOrdersStatus: sessionData.AfterBilingOrderStatus,
+      OrderStatusAfterShipping: sessionData.OrderStatusAfterShipping,
+
     });
   } catch (error) {
     console.error("Loader error:", error.message);
@@ -126,8 +127,11 @@ export const action = async ({ request }) => {
   const selectedProfile = formData.get("selectedProfile");
   const UpdateShippingDefenation = formData.get("UpdateShippingDefenation");
   const orderStatusName = formData.get("OrderStatus")
+  const AfterBilingOrderStatus = formData.get("AfterBilingOrderStatus")
+  const OrderStatusAfterShipping = formData.get("OrderStatusAfterShipping")
 
   let profiles = [];
+
   try {
     profiles = JSON.parse(selectedProfile || "[]");
     if (!Array.isArray(profiles))
@@ -218,7 +222,10 @@ export const action = async ({ request }) => {
               data: {
                 methodName: shippingMethod,
                 baseShippingCharges: Number(baseShippingPrice),
-                orderStatus: orderStatusName
+                orderStatus: orderStatusName,
+                AfterBilingOrderStatus: AfterBilingOrderStatus,
+                OrderStatusAfterShipping: OrderStatusAfterShipping
+
               },
             });
             return {
@@ -291,7 +298,10 @@ export default function Index() {
   const [ShippingMethodName, setShppingMethodName] = useState();
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
+
   const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
+  const [AfterBilingOrderStatus, setAfterBilingOrderStatus] = useState("Dispatch");
+  const [ShippedOrderStatus, setShippedOrderStatus] = useState('Shipped Order');
   console.log(OrderStatus, "ORderStatus");
 
   const [selected, setSelected] = useState([]);
@@ -310,8 +320,9 @@ export default function Index() {
     setPopoverActive(false);
   };
 
-  const { deliveryProfiles, isConfigured, methodName, baseShippingCharges } =
+  const { deliveryProfiles, getPricingpalain, isConfigured, methodName, baseShippingCharges, OrderStatusAfterShipping, AfterBilingOrdersStatus } =
     useLoaderData();
+  console.log(OrderStatusAfterShipping, "OrderStatusAfterShipping");
 
   const [Profiles, setProfiles] = useState();
   const [profileData, setProfilesData] = useState([]);
@@ -344,8 +355,13 @@ export default function Index() {
   useEffect(() => {
     setShppingMethodName(methodName);
     setBaseShippingPrice(baseShippingCharges);
-  }, [methodName]);
 
+  }, [methodName]);
+  useEffect(() => {
+    setAfterBilingOrderStatus(AfterBilingOrdersStatus)
+    setShippedOrderStatus(OrderStatusAfterShipping)
+  }, [OrderStatusAfterShipping])
+  
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -358,24 +374,7 @@ export default function Index() {
     }
   }, [deliveryProfiles]);
 
-  const handleSave = () => {
-    if (!ShippingMethodName) {
-      setActive(true);
 
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("selectedProfile", JSON.stringify(selected));
-    formData.append("baseShippingPrice", baseShippingPrice);
-    formData.append("selectedZones", selectedZones);
-    formData.append("ShippingMethodName", ShippingMethodName);
-
-    fetcher.submit(formData, {
-      method: "POST",
-      encType: "multipart/form-data",
-    });
-  };
 
   const handleUpdate = () => {
     if (!ShippingMethodName) {
@@ -390,8 +389,9 @@ export default function Index() {
     formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("UpdateShippingDefenation", updateSHippingDefination);
+    formData.append("OrderStatusAfterShipping", ShippedOrderStatus)
+    formData.append("AfterBilingOrderStatus", AfterBilingOrderStatus)
 
-    formData.append("OrderStatus", OrderStatus);
 
     fetcher.submit(formData, {
       method: "POST",
@@ -408,6 +408,8 @@ export default function Index() {
     formData.append("ShippingMethodName", ShippingMethodName);
     formData.append("baseShippingPrice", baseShippingPrice);
     formData.append("OrderStatus", OrderStatus);
+    formData.append("OrderStatusAfterShipping", ShippedOrderStatus)
+    formData.append("AfterBilingOrderStatus", AfterBilingOrderStatus)
 
     fetcher.submit(formData, {
       method: "POST",
@@ -425,40 +427,22 @@ export default function Index() {
     );
     setGetSelectedProfileData(updatedProfiles);
   };
-
-  const fullscreenBarMarkup = (
-    <FullscreenBar>
-      <div
-        style={{
-          display: "flex",
-          flexGrow: 1,
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingLeft: "1rem",
-          paddingRight: "1rem",
-        }}
-      >
-        <div style={{ marginLeft: "1rem", flexGrow: 1 }}>
-          <Text variant="headingLg" as="p">
-            Marchant Deshboard
-          </Text>
-        </div>
-        <ButtonGroup>
-          <Button onClick={() => { }}>Secondary Action</Button>
-          <Button variant="primary" onClick={() => { }}>
-            Primary Action
-          </Button>
-        </ButtonGroup>
-      </div>
-    </FullscreenBar>
-  );
-
+  const navigate = useNavigate()
   useEffect(() => {
-    console.log(selected);
-  }, [selected]);
+    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+      navigate('/app/pricing');
+    }
+
+  }, [getPricingpalain, navigate]);
+  console.log(getPricingpalain, "getPricingpalain22");
+
+  // useEffect(() => {
+  //   console.log(selected);
+  // }, [selected]);
 
   return (
     <>
+
       <Page title="Settings">
         {isLoading ? (
           <BlockStack gap={{ xs: "800", sm: "400" }}>
@@ -573,6 +557,40 @@ export default function Index() {
                       </Tooltip>
                     }
                   />
+                  <TextField
+                    label="Order Status After Shipping Order"
+                    type="text"
+                    value={AfterBilingOrderStatus}
+                    onChange={(e) => setAfterBilingOrderStatus(e)}
+                    prefix={
+                      <Tooltip
+                        content={
+                          <Text fontWeight="bold">
+                            Configure a base price for each pending order
+                          </Text>
+                        }
+                      >
+                        <Icon source={AlertCircleIcon} />
+                      </Tooltip>
+                    }
+                  />
+                   <TextField
+                    label="Order Status After Shipping Order"
+                    type="text"
+                    value={ShippedOrderStatus}
+                    onChange={(e) => setShippedOrderStatus(e)}
+                    prefix={
+                      <Tooltip
+                        content={
+                          <Text fontWeight="bold">
+                            Configure a base price for each pending order
+                          </Text>
+                        }
+                      >
+                        <Icon source={AlertCircleIcon} />
+                      </Tooltip>
+                    }
+                  />
                 </BlockStack>
               </Card>
             </InlineGrid>
@@ -606,7 +624,7 @@ export default function Index() {
               <Card roundedAbove="sm">
                 <BlockStack gap="400">
                   {/* Corrected Popover */}
-                 
+
                 </BlockStack>
               </Card>
             </InlineGrid>
@@ -681,12 +699,26 @@ export default function Index() {
               }
             />
             <TextField
-              label="Order Status"
-              placeholder="eg: Shipping Pending"
+              label="Initial Order Status"
+              placeholder="e.g., Shipping Pending"
               value={OrderStatus}
               onChange={(e) => setOrderStatus(e)}
-
             />
+
+            <TextField
+              label="Order Status After Shipping"
+              placeholder="e.g., Order Shipped"
+              value={ShippedOrderStatus}
+              onChange={(e) => setShippedOrderStatus(e)}
+            />
+
+            <TextField
+              label="Order Status After Billing"
+              placeholder="e.g., Dispatch"
+              value={AfterBilingOrderStatus}
+              onChange={(e) => setAfterBilingOrderStatus(e)}
+            />
+          
           </BlockStack>
         </Card>
       </Modal>

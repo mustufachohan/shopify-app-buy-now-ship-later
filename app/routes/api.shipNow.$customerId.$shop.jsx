@@ -264,14 +264,21 @@ export const loader = async ({ request, params }) => {
       // No condition met, return base price per order multiplied by orders count
       return baseShippingFee;
     };
+    console.log({
+      totalWeight,
+      totalPrice,
+      totalQuantity,
+      orders
+    },);
 
     shippingFee = await calculateShippingFee(
-      totalWeight,
+      totalWeight / 1000,
       totalPrice,
       totalQuantity,
       orders,
     );
-    console.log(shippingFee, "shippingFee");
+    console.log(shippingFee, "shipping fee");
+
   } catch (err) {
     console.log(err, "error");
   }
@@ -523,22 +530,22 @@ export const loader = async ({ request, params }) => {
         query GetPublications {
           publications(first: 10) {
                 edges {
-                              node {
-      id
-                                          name
-                                          collections(first: 5) {
-                                            edges {
-                                              node {
-                                                id
-                                                title
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                  }
-                                `;
+                  node {
+                  id
+                  name
+                  collections(first: 5) {
+                    edges {
+                      node {
+                        id
+                        title
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+      `;
     try {
       const response = await fetch(
         `https://${shop}/admin/api/2024-10/graphql.json`,
@@ -623,11 +630,16 @@ export const loader = async ({ request, params }) => {
       const PRice = data;
 
       if (variantId) {
-        redirectUrl = `https://${shop}?variantId=${variantId?.split("/").pop()}&action=buynow`;
+        const redirectUrl = `https://${shop}?variantId=${variantId?.split("/").pop()}&action=buynow`;
+
+
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+
+
         return new Response(null, {
           status: 302,
           headers: {
-            Location: `https://${shop}?variantId=${variantId?.split("/").pop()}&action=buynow`,
+            Location: redirectUrl,
           },
         });
       } else {

@@ -14,7 +14,7 @@ export const action = async ({ request }) => {
     }
 
     const { accessToken, } = session;
-console.log(payload, "payload")
+    console.log(payload, "payload")
 
     const orderID = payload?.admin_graphql_api_id;
     const orderNote = payload;
@@ -30,6 +30,8 @@ console.log(payload, "payload")
 
     });
     const tagNeedTobeAdded = sessionData.orderStatus.trim()
+    const AfterBilingOrderStatus = sessionData.AfterBilingOrderStatus
+    const OrderStatusForAfterShipping = sessionData.OrderStatusAfterShipping
 
     if (!sessionData) {
       throw new Error(`No session found for shop: ${shop}`);
@@ -201,7 +203,7 @@ console.log(payload, "payload")
 
       }
 
-      await addTagsToOrders(customerId, ["Dispatched"]);
+      await addTagsToOrders(customerId, [OrderStatusForAfterShipping]);
 
       const gid = `gid://shopify/Product/${productId}`;
       const mutation = `
@@ -433,7 +435,7 @@ console.log(payload, "payload")
         // var url = await data?.redirectTo;
         // console.log(await data?.redirectTo, "redirectURL");
 
-        const url = `${process.env.SHOPIFY_APP_URL}api/shipNow/${onlyCustomerId}/${shop}`;
+        const url = `${process.env.SHOPIFY_APP_URL}/api/shipNow/${onlyCustomerId}/${shop}`;
 
 
         const Initemail = await admin.graphql(

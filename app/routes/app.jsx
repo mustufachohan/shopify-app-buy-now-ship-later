@@ -4,6 +4,7 @@ import {
   Outlet,
   redirect,
   useLoaderData,
+  useNavigate,
   useRouteError,
 } from "@remix-run/react";
 import { boundary } from "@shopify/shopify-app-remix/server";
@@ -19,6 +20,7 @@ import prisma from "../db.server";
 // import prisma from "../db.server.js";
 // import { authenticate } from "../shopify.server.js";
 import { subscription } from "../utils/subscription";
+import { useEffect } from "react";
 // import { useEffect } from "react";
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
@@ -458,13 +460,19 @@ export const loader = async ({ request }) => {
   });
 
   // ✅ Always return something
-  return json({ message: "Plan synced successfully.", apiKey });
+  return json({ message: "Plan synced successfully.", apiKey, existingPlan });
 };
 
 export default function App() {
-  const { apiKey, } = useLoaderData();
+  const { apiKey, existingPlan } = useLoaderData();
+  const navigate = useNavigate()  
+  useEffect(() => {
 
-console.log(apiKey ,"apikay");
+    if (!existingPlan || Object.keys(existingPlan).length === 0) {
+      navigate('/app/pricing');
+    }
+  }, [existingPlan, navigate]);
+
 
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>

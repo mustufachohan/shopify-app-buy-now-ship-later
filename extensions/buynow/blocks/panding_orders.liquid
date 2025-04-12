@@ -192,7 +192,7 @@
         var customerId = '{{ customer.id }}';
         var apiBaseURL = window.APP_URL;
         try {
-          const response = await fetch(`https://addora.app/api/shipNow/${customerId}/${shop}`, {
+          const response = await fetch(`https://contractor-lauderdale-news-ended.trycloudflare.com/api/shipNow/${customerId}/${shop}`, {
             method: 'GET',
           });
           const jSONresPONSE = await response.json();
@@ -207,7 +207,7 @@
 
         async function fetchOrders() {
           try {
-            const response = await fetch(`https://addora.app/api/orderpending/${customerId}/${shops}`, {
+            const response = await fetch(`https://contractor-lauderdale-news-ended.trycloudflare.com/api/orderpending/${customerId}/${shops}`, {
               method: 'GET',
             });
 
@@ -530,7 +530,7 @@
  const  shipNowLink = document.getElementById('shipNowLink')
 
  var shop = Shopify.shop;
- const apiUrl  = `https://addora.app/api/shipNow/${customerId}/${shop}`
+ const apiUrl  = `https://contractor-lauderdale-news-ended.trycloudflare.com/api/shipNow/${customerId}/${shop}`
 
  shipNowLink.setAttribute('href', apiUrl);
 
@@ -539,7 +539,7 @@
       var customerId = '{{ customer.id }}';
 
       try {
-        const response = await fetch(`https://character-eagle-elizabeth-edition.trycloudflare.com/api/shipNow/${customerId}/${shop}`);
+        const response = await fetch(`https://contractor-lauderdale-news-ended.trycloudflare.com/api/shipNow/${customerId}/${shop}`);
         const result = await response.json();
         console.log('Ship Now Response:', result);
       } catch (err) {
@@ -552,7 +552,7 @@
 
       async function fetchOrders() {
         try {
-          const response = await fetch(`https://addora.app/api/orderpending/${customerId}/${shops}`);
+          const response = await fetch(` https://contractor-lauderdale-news-ended.trycloudflare.com/api/orderpending/${customerId}/${shops}`);
           const data = await response.json();
           console.log('Fetched Orders:', data);
 

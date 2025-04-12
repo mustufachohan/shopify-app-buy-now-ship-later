@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c11f721bc983d331ed2c2dfcb24eb5a1"
-application_url = "https://addora.app/"
+application_url = "https://sensitive-latina-templates-helps.trycloudflare.com"
 embedded = true
 name = "Buy Now Ship Later"
 handle = "buy-now-ship-later"
@@ -16,11 +16,11 @@ api_version = "2025-01"
 
   [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
-  uri = "https://lynn-changing-extra-application.trycloudflare.com/webhooks/app/scopes_update"
+  uri = "https://rs-ak-forbes-heart.trycloudflare.com/webhooks/app/scopes_update"
 
   [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
-  uri = "https://lynn-changing-extra-application.trycloudflare.com/webhooks/app/uninstalled"
+  uri = "https://rs-ak-forbes-heart.trycloudflare.com/webhooks/app/uninstalled"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -28,9 +28,9 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
-  "https://handle-filing-answering-packard.trycloudflare.com/auth/callback",
-  "https://handle-filing-answering-packard.trycloudflare.com/auth/shopify/callback",
-  "https://handle-filing-answering-packard.trycloudflare.com/api/auth/callback"
+  "https://sensitive-latina-templates-helps.trycloudflare.com/auth/callback",
+  "https://sensitive-latina-templates-helps.trycloudflare.com/auth/shopify/callback",
+  "https://sensitive-latina-templates-helps.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

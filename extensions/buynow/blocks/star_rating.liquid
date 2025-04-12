@@ -51,7 +51,7 @@
         .then((data) => {
           console.log('Cart note updated:', data);
           console.log(data ,"data")
-          window.open('/checkout', '_blank');
+          window.location.href = '/checkout'  
         })
         .catch((error) => {
           console.error('Error:', error);

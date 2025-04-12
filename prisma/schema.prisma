@@ -11,31 +11,33 @@ datasource db {
 }
 
 model Session {
-  id                  String            @id @default(cuid())
-  shop                String            @unique
-  state               String
-  isOnline            Boolean           @default(false)
-  scope               String?           @db.Text
-  expires             DateTime?
-  accessToken         String
-  userId              BigInt?
-  planSubscribe       Plan[]
-  firstName           String?
-  lastName            String?
-  email               String?
-  accountOwner        Boolean           @default(false)
-  locale              String?
-  methodDefinitionId  String?           @db.LongText
-  methodName          String?
-  setupCompleted      Boolean           @default(true)
-  collaborator        Boolean?          @default(false)
-  emailVerified       Boolean?          @default(false)
-  baseShippingCharges Int               @default(0)
-  orderStatus         String?           @default("Shipping Pending")
-  conditions          Condition[]
-  countries           Countries[]
-  subscriptions       AppSubscription[]
-  limitOfOrders       Int               @default(0)
+  id                       String            @id @default(cuid())
+  shop                     String            @unique
+  state                    String
+  isOnline                 Boolean           @default(false)
+  scope                    String?           @db.Text
+  expires                  DateTime?
+  accessToken              String
+  userId                   BigInt?
+  planSubscribe            Plan[]
+  firstName                String?
+  lastName                 String?
+  AfterBilingOrderStatus   String?           @default("Shipped")
+  OrderStatusAfterShipping String?           @default("Dispatch")
+  email                    String?
+  accountOwner             Boolean           @default(false)
+  locale                   String?
+  methodDefinitionId       String?           @db.LongText
+  methodName               String?
+  setupCompleted           Boolean           @default(true)
+  collaborator             Boolean?          @default(false)
+  emailVerified            Boolean?          @default(false)
+  baseShippingCharges      Int               @default(0)
+  orderStatus              String?           @default("Shipping Pending")
+  conditions               Condition[]
+  countries                Countries[]
+  subscriptions            AppSubscription[]
+  limitOfOrders            Int               @default(0)
 }
 
 model AppSubscription {

@@ -998,7 +998,7 @@
 
 
 import { useEffect, useState } from "react";
-import { json, useFetcher, useLoaderData } from "@remix-run/react";
+import { json, useFetcher, useLoaderData, useNavigate } from "@remix-run/react";
 import {
   Page,
   Layout,
@@ -1050,6 +1050,7 @@ export const loader = async ({ request }) => {
     // const existingMethodSetup = await prisma?.session?.findUnique({
     //   where: { shop },
     // });
+    const getPricingpalain = await prisma.plan.findFirst({ where: { userId: session.id } })
 
     const sessionData = await prisma.session.findFirst({ where: { shop } });
 
@@ -1105,6 +1106,7 @@ export const loader = async ({ request }) => {
       baseShippingCharges: sessionData.baseShippingCharges,
       methodName: sessionData.methodName,
       deliveryProfiles: data.deliveryProfiles,
+      plan: getPricingpalain
     });
   } catch (error) {
     console.error("Loader error:", error.message);
@@ -1291,6 +1293,9 @@ export default function Index() {
   const [PerCentage, setPerCentage] = useState();
   const [baseShippingPrice, setBaseShippingPrice] = useState();
   const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
+  const [AfterShippingOrderStatus, setAfterShippingOrderStatus] = useState("Dispatch");
+  const [ShippedOrderStatus, setShippedOrderStatus] = useState('Shipped Order');
+
   console.log(OrderStatus, "ORderStatus");
 
   const [selected, setSelected] = useState([]);
@@ -1300,16 +1305,14 @@ export default function Index() {
     fetcher.state === "loading" || fetcher.state === "submitting";
   const [popoverActive, setPopoverActive] = useState(false);
 
-  const [selectedChannel, setSelectedChannel] = useState(
-    "Select Sales Channel",
-  );
+
 
   const handleSelection = (channel) => {
     setSelectedChannel(channel);
     setPopoverActive(false);
   };
 
-  const { deliveryProfiles, isConfigured, methodName, baseShippingCharges } =
+  const { deliveryProfiles, isConfigured, methodName, baseShippingCharges, getPricingpalain, plan } =
     useLoaderData();
 
   const [Profiles, setProfiles] = useState();
@@ -1363,7 +1366,13 @@ export default function Index() {
 
       return;
     }
+    console.log(plan, "plan");
 
+    useEffect(() => {
+      if (!plan) {
+        window.location.href = '/app/pricing'
+      }
+    }, [plan])
     const formData = new FormData();
     formData.append("selectedProfile", JSON.stringify(selected));
     formData.append("baseShippingPrice", baseShippingPrice);
@@ -1452,9 +1461,13 @@ export default function Index() {
     </FullscreenBar>
   );
 
+  const navigate = useNavigate()
+
   useEffect(() => {
-    console.log(selected);
-  }, [selected]);
+    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+      navigate('/app/pricing');
+    }
+  }, [getPricingpalain, navigate]);
 
   return (
     <>
@@ -1602,9 +1615,9 @@ export default function Index() {
               >
 
               </Box>
-              <Card roundedAbove="sm">
+              {/* <Card roundedAbove="sm">
                 <BlockStack gap="400">
-                  {/* Corrected Popover */}
+                  Corrected Popover
                   <Popover
                     active={popoverActive}
                     activator={
@@ -1628,7 +1641,7 @@ export default function Index() {
                     />
                   </Popover>
                 </BlockStack>
-              </Card>
+              </Card> */}
             </InlineGrid>
           </BlockStack>
         )}
@@ -1705,6 +1718,20 @@ export default function Index() {
               placeholder="eg: Shipping Pending"
               value={OrderStatus}
               onChange={(e) => setOrderStatus(e)}
+
+            />
+            <TextField
+              label="Order Status"
+              placeholder="eg: Shipping Pending"
+              value={ShippedOrderStatus}
+              onChange={(e) => setShippedOrderStatus(e)}
+
+            />
+            <TextField
+              label="After Shipping Status"
+              placeholder="eg: Dispatch"
+              value={AfterShippingOrderStatus}
+              onChange={(e) => setAfterShippingOrderStatus(e)}
 
             />
           </BlockStack>

@@ -9,7 +9,7 @@ export const loader = async ({ request }) => {
 
   const allConditions = await prisma.condition.findMany({
     where: { userId: session.id },
-    select: { discount: true, value: true, type: true },
+    select: { discount: true, value: true, type: true, priority: true },
   });
 
   return json({ allConditions });
@@ -21,8 +21,9 @@ export const action = async ({ request }) => {
 
   const formData = await request.formData();
   const conditions = JSON.parse(formData.get("conditions"));
+  console.log(conditions, "conditions");
 
-  if (!Array.isArray(conditions) || conditions.length === 0) {
+  if (!Array.isArray(conditions)) {
     return { error: "Invalid conditions" };
   }
 
@@ -32,7 +33,7 @@ export const action = async ({ request }) => {
     value: parseFloat(condition.value),
     discount: parseFloat(condition.discount),
     userId: session.id,
-    priority: ind + 1,
+    priority: condition.priority || ind + 1,
   }));
 
   try {

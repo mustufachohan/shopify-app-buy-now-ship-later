@@ -10,8 +10,8 @@ import {
   Page,
   InlineStack,
 } from "@shopify/polaris";
-import { json, useLoaderData, useFetcher } from "@remix-run/react";
-import { useState, useCallback } from "react";
+import { json, useLoaderData, useFetcher, useNavigate } from "@remix-run/react";
+import { useState, useCallback, useEffect } from "react";
 import prisma from "../db.server.js";
 import { authenticate } from "../shopify.server.js";
 
@@ -25,6 +25,7 @@ export const loader = async ({ request }) => {
   const dbCountries = await prisma.countries.findMany({
     where: { userId: session.id },
   });
+  const getPricingpalain = await prisma.plan.findFirst({ where: { userId: session.id } })
 
   // Fetch all country data from the external API
   const countriesData = await fetch(
@@ -49,7 +50,7 @@ export const loader = async ({ request }) => {
     shippingFee: countryShippingMap.get(cntry.iso2)?.shippingFee || "",
   }));
 
-  return json({ countries: allCountries, baseShippingCharges });
+  return json({ countries: allCountries, baseShippingCharges, getPricingpalain });
 };
 
 
@@ -71,7 +72,7 @@ export const action = async ({ request }) => {
 };
 
 export default function CountryIndexTable() {
-  const { countries, baseShippingCharges } = useLoaderData();
+  const { countries, baseShippingCharges, getPricingpalain } = useLoaderData();
   const resourceName = { singular: "country", plural: "countries" };
   const fetcher = useFetcher();
 
@@ -94,6 +95,14 @@ export default function CountryIndexTable() {
 
   const totalPages = Math.ceil(filteredCountries.length / itemsPerPage);
 
+  const navigate = useNavigate()
+  useEffect(() => {
+
+    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+      navigate('/app/pricing');
+    }
+  }, [getPricingpalain, navigate]);
+  console.log(getPricingpalain, "getPricingpalain3");
 
   const paginatedCountries = filteredCountries.slice(
     (currentPage - 1) * itemsPerPage,

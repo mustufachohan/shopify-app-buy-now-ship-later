@@ -57,6 +57,7 @@ export async function action({ request }) {
 mutation AppSubscriptionCreate {
   appSubscriptionCreate(
     name: "${name} Plan",
+    test: true
     returnUrl: "https://${shop}/admin/apps/buy-now-ship-later/app",
     lineItems: [
       {
@@ -180,8 +181,7 @@ export default function PricingTable() {
     });
   };
 
-  console.log(url);
-  console.log(fetcher.data);
+
 
   useEffect(() => {
     if (fetcher?.data?.confirmationUrl) {
@@ -189,12 +189,12 @@ export default function PricingTable() {
       window.open(fetcher.data.confirmationUrl, "_blank")
     }
   }, [fetcher?.data]);
-
+  
   return (
     <Page title="Choose Your Plan" subtitle="Select the plan that best fits your needs">
       <div style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(350px, 3fr))",
         gap: "20px",
         padding: "20px"
       }}>
