@@ -28,3 +28,5 @@ api_access = true
 # JavaScript `fetch()` API. Learn more:
 # https://shopify.dev/docs/api/customer-account-ui-extensions/unstable/configuration#network-access
 # network_access = true
+
+
