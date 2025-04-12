@@ -28,9 +28,11 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
+
   "https://sensitive-latina-templates-helps.trycloudflare.com/auth/callback",
   "https://sensitive-latina-templates-helps.trycloudflare.com/auth/shopify/callback",
   "https://sensitive-latina-templates-helps.trycloudflare.com/api/auth/callback"
+
 ]
 
 [pos]
