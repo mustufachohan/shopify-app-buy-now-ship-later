@@ -28,9 +28,9 @@ scopes = "customer_read_customers,read_assigned_fulfillment_orders,read_customer
 
 [auth]
 redirect_urls = [
-  "https://handle-filing-answering-packard.trycloudflare.com/auth/callback",
-  "https://handle-filing-answering-packard.trycloudflare.com/auth/shopify/callback",
-  "https://handle-filing-answering-packard.trycloudflare.com/api/auth/callback"
+  "https://allocation-differ-fans-royal.trycloudflare.com/auth/callback",
+  "https://allocation-differ-fans-royal.trycloudflare.com/auth/shopify/callback",
+  "https://allocation-differ-fans-royal.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]
