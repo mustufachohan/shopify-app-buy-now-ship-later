@@ -465,13 +465,6 @@ export const loader = async ({ request }) => {
 
 export default function App() {
   const { apiKey, existingPlan } = useLoaderData();
-  const navigate = useNavigate()  
-  useEffect(() => {
-
-    if (!existingPlan || Object.keys(existingPlan).length === 0) {
-      navigate('/app/pricing');
-    }
-  }, [existingPlan, navigate]);
 
 
   return (
