@@ -5,17 +5,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
-  useLoaderData,
-  useNavigate,
+
 } from "@remix-run/react";
-import { useEffect } from "react";
-import { authenticate } from "./shopify.server";
+
 
 
 export default function App() {
-
-  const { existingPlan } = useLoaderData();
-  const navigate = useNavigate();
 
 
   return (

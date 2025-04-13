@@ -460,11 +460,11 @@ export const loader = async ({ request }) => {
   });
 
   // ✅ Always return something
-  return json({ message: "Plan synced successfully.", apiKey, existingPlan });
+  return json({ message: "Plan synced successfully.", apiKey });
 };
 
 export default function App() {
-  const { apiKey, existingPlan } = useLoaderData();
+  const { apiKey} = useLoaderData();
 
 
   return (
