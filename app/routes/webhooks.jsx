@@ -1,4 +1,4 @@
-import { redirect } from "@remix-run/react";
+
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server.js";
 
