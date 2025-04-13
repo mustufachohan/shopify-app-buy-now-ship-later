@@ -1461,13 +1461,13 @@ export default function Index() {
     </FullscreenBar>
   );
 
-  const navigate = useNavigate()
+  // const navigate = useNavigate()
 
-  useEffect(() => {
-    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
-      navigate('/app/pricing');
-    }
-  }, [getPricingpalain, navigate]);
+  // useEffect(() => {
+  //   if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+  //     navigate('/app/pricing');
+  //   }
+  // }, [getPricingpalain, navigate]);
 
   return (
     <>
