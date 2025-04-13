@@ -11,20 +11,20 @@ import {
 } from "@shopify/polaris";
 import polarisTranslations from "@shopify/polaris/locales/en.json";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
-import { authenticate } from "../../shopify.server";
+import { authenticate, login } from "../../shopify.server";
 import { loginErrorMessage } from "./error.server";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }) => {
 
-  const errors = loginErrorMessage(await authenticate.admin(request));
+  const errors = loginErrorMessage(await login(request));
 
   return { errors, polarisTranslations };
 };
 
 export const action = async ({ request }) => {
-  const errors = loginErrorMessage(await authenticate.admin(request));
+  const errors = loginErrorMessage(await login.admin(request));
 
   return {
     errors,

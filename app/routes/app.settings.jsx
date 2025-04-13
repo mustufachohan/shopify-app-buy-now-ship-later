@@ -109,7 +109,7 @@ export const loader = async ({ request }) => {
 
     });
   } catch (error) {
-    console.error("Loader error:", error.message);
+    console.error("Loader error:", error);
     return json({
       message: "Error in Setup",
       success: false,
