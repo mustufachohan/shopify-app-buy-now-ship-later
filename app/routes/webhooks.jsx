@@ -100,18 +100,6 @@ export const action = async ({ request }) => {
           hasNextPage = ordersData.pageInfo.hasNextPage;
           after = ordersData.pageInfo.endCursor;
         }
-
-
-
-
-
-
-
-
-
-
-
-
         // const ordersQuery = `
         //   query {
         //     orders(first: 250, query: "customer_id:${customerIds} AND tag:${sessionData?.orderStatus} " ) {
@@ -280,6 +268,7 @@ export const action = async ({ request }) => {
       );
 
       const data = await response.json();
+
       // const deliveryMethod =
       //   data?.data?.order?.shippingLines?.edges[0]?.node?.originalPriceSet
       //     ?.presentmentMoney?.amount || "";
