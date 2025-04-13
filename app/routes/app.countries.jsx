@@ -95,13 +95,13 @@ export default function CountryIndexTable() {
 
   const totalPages = Math.ceil(filteredCountries.length / itemsPerPage);
 
-  const navigate = useNavigate()
-  useEffect(() => {
+  // const navigate = useNavigate()
+  // useEffect(() => {
 
-    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
-      navigate('/app/pricing');
-    }
-  }, [getPricingpalain, navigate]);
+  //   if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+  //     navigate('/app/pricing');
+  //   }
+  // }, [getPricingpalain, navigate]);
   console.log(getPricingpalain, "getPricingpalain3");
 
   const paginatedCountries = filteredCountries.slice(

@@ -428,12 +428,12 @@ export default function Index() {
     setGetSelectedProfileData(updatedProfiles);
   };
   const navigate = useNavigate()
-  useEffect(() => {
-    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
-      navigate('/app/pricing');
-    }
+  // useEffect(() => {
+  //   if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+  //     navigate('/app/pricing');
+  //   }
 
-  }, [getPricingpalain, navigate]);
+  // }, [getPricingpalain, navigate]);
   console.log(getPricingpalain, "getPricingpalain22");
 
   // useEffect(() => {
