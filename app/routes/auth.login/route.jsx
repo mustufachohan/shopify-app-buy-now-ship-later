@@ -18,13 +18,14 @@ export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }) => {
 
-  const errors = loginErrorMessage(await login(request));
-
+  const response = await login(request);
+  const errors = loginErrorMessage(response)
   return { errors, polarisTranslations };
 };
 
 export const action = async ({ request }) => {
-  const errors = loginErrorMessage(await login.admin(request));
+  const response = login(request);
+  const errors = loginErrorMessage(response)
 
   return {
     errors,
