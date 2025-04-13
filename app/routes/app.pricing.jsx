@@ -119,9 +119,9 @@ mutation AppSubscriptionCreate {
 
 export default function PricingTable() {
   const fetcher = useFetcher();
-  const [url, setURL] = useState()
+  const [url, setURL] = useState();
   const [searchParams] = useSearchParams();
-  const loader = fetcher.state === "loading" || fetcher.state === "submitting"
+  const [activePlanId, setActivePlanId] = useState(null);
 
   const plans = [
     {
@@ -133,7 +133,6 @@ export default function PricingTable() {
       description: "100 Free Orders Per Month",
       extraFee: "$0.08 per extra order",
       extraCharge: "0.08",
-
     },
     {
       id: "growth",
@@ -143,8 +142,7 @@ export default function PricingTable() {
       realPrice: "39",
       description: "500 Free Orders Per Month",
       extraFee: "$0.07 per extra order",
-      extraCharge: "$0.07",
-
+      extraCharge: "0.07",
     },
     {
       id: "hustler",
@@ -169,11 +167,11 @@ export default function PricingTable() {
   ];
 
   const handleSubscribe = (planId) => {
-    const formData = new FormData()
-    const plan = plans.find((plnn) => plnn.id === planId)
+    setActivePlanId(planId);
 
-
-    formData.append("plan", JSON.stringify(plan))
+    const formData = new FormData();
+    const plan = plans.find((plnn) => plnn.id === planId);
+    formData.append("plan", JSON.stringify(plan));
 
     fetcher.submit(formData, {
       method: "POST",
@@ -181,15 +179,14 @@ export default function PricingTable() {
     });
   };
 
-
-
   useEffect(() => {
     if (fetcher?.data?.confirmationUrl) {
       setURL(fetcher?.data.confirmationUrl);
-      window.open(fetcher.data.confirmationUrl, "_blank")
+      window.open(fetcher.data.confirmationUrl, "_blank");
+      setActivePlanId(null); // reset loading state
     }
   }, [fetcher?.data]);
-  
+
   return (
     <Page title="Choose Your Plan" subtitle="Select the plan that best fits your needs">
       <div style={{
@@ -238,16 +235,18 @@ export default function PricingTable() {
                       </li>
                     </ul>
                   </div>
-                  {/* <Link target="_blank" url={url}   > */}
+
                   <Button
-                    primary={plan.id === "pro"}
+                    primary
                     fullWidth
                     onClick={() => handleSubscribe(plan.id)}
-                    loading={loader}
+                    loading={
+                      activePlanId === plan.id &&
+                      (fetcher.state === "loading" || fetcher.state === "submitting")
+                    }
                   >
                     {plan.id === "pro" ? "Start free trial" : "Subscribe Now"}
                   </Button>
-                  {/* </Link> */}
                 </BlockStack>
               </div>
             </Card>
