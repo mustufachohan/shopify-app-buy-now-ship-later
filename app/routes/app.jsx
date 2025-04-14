@@ -228,10 +228,16 @@ export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
   const { shop, accessToken } = session;
   const apiKey = process.env.SHOPIFY_API_KEY || "";
+  try {
 
-  const existingPlan = await prisma.plan.findFirst({
-    where: { userId: session?.id },
-  });
+    const existingPlan = await prisma.plan.findFirst({
+      where: { userId: session?.id },
+    });
+    return json({ existingPlan })
+  } catch (e) {
+    console.log(e, 'err');
+
+  }
 
   const plans = [
     {
