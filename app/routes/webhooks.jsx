@@ -100,37 +100,6 @@ export const action = async ({ request }) => {
           hasNextPage = ordersData.pageInfo.hasNextPage;
           after = ordersData.pageInfo.endCursor;
         }
-        // const ordersQuery = `
-        //   query {
-        //     orders(first: 250, query: "customer_id:${customerIds} AND tag:${sessionData?.orderStatus} " ) {
-        //       edges {
-        //         node {
-        //           id
-        //           name
-        //         }
-        //       }
-        //     }
-        //   }
-        // `;
-
-        // const ordersResponse = await fetch(
-        //   `https://${shop}/admin/api/2024-10/graphql.json`,
-        //   {
-        //     method: "POST",
-        //     headers: {
-        //       "Content-Type": "application/json",
-        //       "X-Shopify-Access-Token": accessToken,
-        //     },
-        //     body: JSON.stringify({ query: ordersQuery }),
-        //   },
-        // );
-
-        // if (!ordersResponse.ok)
-        //   throw new Error(
-        //     `Failed to fetch orders: ${ordersResponse.statusText}`,
-        //   );
-
-
         const allORders = allMatchingOrders || [];
         const addTagsMutation = `
           mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
@@ -188,7 +157,26 @@ export const action = async ({ request }) => {
           if (removeJsonResponse.errors)
             throw new Error(removeJsonResponse.errors);
         }
-
+        const addTagToBillingDoneOrder = `
+        mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
+        `;
+        const addResponse = await fetch(
+          `https://${shop}/admin/api/2024-10/graphql.json`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Shopify-Access-Token": accessToken,
+            },
+            body: JSON.stringify({
+              query: addTagToBillingDoneOrder,
+              variables: { id: orderID, tags: [sessionData.AfterBilingOrderStatus.trim().toLowerCase()] },
+            }),
+          },
+  
+        );
+        const response = await addResponse.json()
+        console.log(response, "response");
       }
 
       await addTagsToOrders(customerId, [OrderStatusForAfterShipping]);
@@ -224,26 +212,7 @@ export const action = async ({ request }) => {
       } catch (err) {
         console.log(err, "error");
       }
-      const addTagToBillingDoneOrder = `
-      mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
-      `;
-      const addResponse = await fetch(
-        `https://${shop}/admin/api/2024-10/graphql.json`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Shopify-Access-Token": accessToken,
-          },
-          body: JSON.stringify({
-            query: addTagToBillingDoneOrder,
-            variables: { id: orderID, tags: [sessionData.AfterBilingOrderStatus.trim().toLowerCase()] },
-          }),
-        },
 
-      );
-      const response = await addResponse.json()
-      console.log(response, "response");
 
       orderStatuss = null;
     } else {
