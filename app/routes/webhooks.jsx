@@ -224,6 +224,26 @@ export const action = async ({ request }) => {
       } catch (err) {
         console.log(err, "error");
       }
+      const addTagToBillingDoneOrder = `
+      mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
+      `;
+      const addResponse = await fetch(
+        `https://${shop}/admin/api/2024-10/graphql.json`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Shopify-Access-Token": accessToken,
+          },
+          body: JSON.stringify({
+            query: addTagToBillingDoneOrder,
+            variables: { id: orderID, tags: [sessionData.AfterBilingOrderStatus.trim().toLowerCase()] },
+          }),
+        },
+
+      );
+      const response = await addResponse.json()
+      console.log(response, "response");
 
       orderStatuss = null;
     } else {
