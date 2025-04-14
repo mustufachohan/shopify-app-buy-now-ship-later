@@ -43,7 +43,10 @@ export const loader = async ({ request }) => {
     if (!session) throw new Error("Session not found");
 
     const { shop } = session;
-
+    console.log(shop, "shop")
+    if(!shop){
+      return json({message:"shop is null"})
+    }
     // const existingMethodSetup = await prisma?.session?.findUnique({
     //   where: { shop },
     // });
@@ -300,9 +303,9 @@ export default function Index() {
   const [baseShippingPrice, setBaseShippingPrice] = useState();
 
   const [OrderStatus, setOrderStatus] = useState("Shipping Pending");
-  const [AfterBilingOrderStatus, setAfterBilingOrderStatus] = useState("Billing Done");
-  const [ShippedOrderStatus, setShippedOrderStatus] = useState('Dispatch');
-
+  const [AfterBilingOrderStatus, setAfterBilingOrderStatus] = useState("Dispatch");
+  const [ShippedOrderStatus, setShippedOrderStatus] = useState('Shipped Order');
+  console.log(OrderStatus, "ORderStatus");
 
   const [selected, setSelected] = useState([]);
   const [selectedZones, setSelectedZones] = useState([]);
@@ -361,7 +364,7 @@ export default function Index() {
     setAfterBilingOrderStatus(AfterBilingOrdersStatus)
     setShippedOrderStatus(OrderStatusAfterShipping)
   }, [OrderStatusAfterShipping])
-  
+
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -428,12 +431,12 @@ export default function Index() {
     setGetSelectedProfileData(updatedProfiles);
   };
   const navigate = useNavigate()
-  useEffect(() => {
-    if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
-      navigate('/app/pricing');
-    }
+  // useEffect(() => {
+  //   if (!getPricingpalain || Object.keys(getPricingpalain).length === 0) {
+  //     navigate('/app/pricing');
+  //   }
 
-  }, [getPricingpalain, navigate]);
+  // }, [getPricingpalain, navigate]);
   console.log(getPricingpalain, "getPricingpalain22");
 
   // useEffect(() => {
@@ -558,7 +561,7 @@ export default function Index() {
                     }
                   />
                   <TextField
-                    label="Order Status After Billing"
+                    label="Order Status After Shipping "
                     type="text"
                     value={AfterBilingOrderStatus}
                     onChange={(e) => setAfterBilingOrderStatus(e)}
@@ -574,7 +577,7 @@ export default function Index() {
                       </Tooltip>
                     }
                   />
-                   <TextField
+                  <TextField
                     label="Order Status After Shipping Order"
                     type="text"
                     value={ShippedOrderStatus}
@@ -718,7 +721,7 @@ export default function Index() {
               value={AfterBilingOrderStatus}
               onChange={(e) => setAfterBilingOrderStatus(e)}
             />
-          
+
           </BlockStack>
         </Card>
       </Modal>

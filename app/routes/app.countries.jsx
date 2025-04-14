@@ -17,40 +17,45 @@ import { authenticate } from "../shopify.server.js";
 
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
+  try {
 
-  const { baseShippingCharges } = await prisma.session.findFirst({
-    where: { id: session.id },
-  });
-  // Fetch user's countries from the database
-  const dbCountries = await prisma.countries.findMany({
-    where: { userId: session.id },
-  });
-  const getPricingpalain = await prisma.plan.findFirst({ where: { userId: session.id } })
+    const { baseShippingCharges } = await prisma.session.findFirst({
+      where: { id: session.id },
+    });
+    // Fetch user's countries from the database
+    const dbCountries = await prisma.countries.findMany({
+      where: { userId: session.id },
+    });
+    const getPricingpalain = await prisma.plan.findFirst({ where: { userId: session.id } })
 
-  // Fetch all country data from the external API
-  const countriesData = await fetch(
-    "https://countriesnow.space/api/v0.1/countries/positions",
-  );
-  const response = await countriesData.json();
-  const { data } = response;
+    // Fetch all country data from the external API
+    const countriesData = await fetch(
+      "https://countriesnow.space/api/v0.1/countries/positions",
+    );
+    const response = await countriesData.json();
+    const { data } = response;
 
-  // Create a map of database countries for quick lookup
-  const countryShippingMap = new Map(
-    dbCountries.map((country) => [
-      country.code,
-      { name: country.name, shippingFee: country.shippingFee },
-    ]),
-  );
+    // Create a map of database countries for quick lookup
+    const countryShippingMap = new Map(
+      dbCountries.map((country) => [
+        country.code,
+        { name: country.name, shippingFee: country.shippingFee },
+      ]),
+    );
 
 
-  const allCountries = data.map((cntry) => ({
-    id: cntry.iso2,
-    name: countryShippingMap.get(cntry.iso2)?.name || cntry.name,
-    code: cntry.iso2,
-    shippingFee: countryShippingMap.get(cntry.iso2)?.shippingFee || "",
-  }));
+    const allCountries = data.map((cntry) => ({
+      id: cntry.iso2,
+      name: countryShippingMap.get(cntry.iso2)?.name || cntry.name,
+      code: cntry.iso2,
+      shippingFee: countryShippingMap.get(cntry.iso2)?.shippingFee || "",
+    }));
+    return json({ countries: allCountries, baseShippingCharges, getPricingpalain });
+  } catch (e) {
+    console.log(e, "error");
+    return json({ err: e })
+  }
 
-  return json({ countries: allCountries, baseShippingCharges, getPricingpalain });
 };
 
 

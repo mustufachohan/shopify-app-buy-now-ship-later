@@ -16,13 +16,13 @@ import { authenticate } from "../shopify.server";
 import path from "path";
 import fs from "fs"
 import prisma from "../db.server";
-
+import translations from "@shopify/polaris/locales/en.json";
 // import prisma from "../db.server.js";
 // import { authenticate } from "../shopify.server.js";
 import { subscription } from "../utils/subscription";
 import { useEffect } from "react";
 // import { useEffect } from "react";
-export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
+export const links = () => [{ rel: "style sheet", href: polarisStyles }];
 
 // export const loader = async ({ request }) => {
 //   const apiKey = process.env.SHOPIFY_API_KEY || "";
@@ -233,10 +233,10 @@ export const loader = async ({ request }) => {
     const existingPlan = await prisma.plan.findFirst({
       where: { userId: session?.id },
     });
-    return json({ existingPlan })
+    return json({ existingPlan , apiKey })
   } catch (e) {
     console.log(e, 'err');
-
+redirect
   }
 
   const plans = [
@@ -432,7 +432,7 @@ export const loader = async ({ request }) => {
     return json({ error: error.message, apiKey }, { status: 500 });
   }
 
-  // Step 4: Handle subscription renewal based on date difference
+  
   const lastRunDate = getLastRunDate();
   const currentDate = new Date();
   const differenceInDays = (currentDate - lastRunDate) / (1000 * 3600 * 24);
@@ -447,7 +447,7 @@ export const loader = async ({ request }) => {
     }
   }
 
-  // Step 5: Schedule future checks with cron
+  
   cron.schedule("0 0 * * *", async () => {
     const lastRun = getLastRunDate();
     const now = new Date();
@@ -464,14 +464,15 @@ export const loader = async ({ request }) => {
       }
     }
   });
-  console.log(apiKey, "apikey");
 
-  // ✅ Always return something
+
+  
   return json({ message: "Plan synced successfully.", apiKey });
 };
 
 export default function App() {
   const { apiKey } = useLoaderData();
+console.log(apiKey ,"apikey");
 
 
   return (

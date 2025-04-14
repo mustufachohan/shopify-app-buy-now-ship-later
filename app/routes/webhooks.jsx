@@ -1,7 +1,8 @@
 
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server.js";
-
+import translations from "@shopify/polaris/locales/en.json";
+import { json } from "@remix-run/react";
 export const action = async ({ request }) => {
   try {
     const { topic, session, admin, payload, shop } =
@@ -157,26 +158,32 @@ export const action = async ({ request }) => {
           if (removeJsonResponse.errors)
             throw new Error(removeJsonResponse.errors);
         }
-        const addTagToBillingDoneOrder = `
-        mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
+        try {
+          const addTagToBillingDoneOrder = `
+          mutation AddTagsToOrder($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { message } } }
         `;
-        const addResponse = await fetch(
-          `https://${shop}/admin/api/2024-10/graphql.json`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Shopify-Access-Token": accessToken,
+          const addResponse = await fetch(
+            `https://${shop}/admin/api/2024-10/graphql.json`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Shopify-Access-Token": accessToken,
+              },
+              body: JSON.stringify({
+                query: addTagToBillingDoneOrder,
+                variables: { id: orderID, tags: [sessionData.AfterBilingOrderStatus.trim().toLowerCase()] },
+              }),
             },
-            body: JSON.stringify({
-              query: addTagToBillingDoneOrder,
-              variables: { id: orderID, tags: [sessionData.AfterBilingOrderStatus.trim().toLowerCase()] },
-            }),
-          },
-  
-        );
-        const response = await addResponse.json()
-        console.log(response, "response");
+
+          );
+          const response = await addResponse.json()
+          console.log(response, "response");
+        } catch (a) {
+
+          console.log(a, "error during add tag to billing mathod order")
+          return json({ err: a })
+        }
       }
 
       await addTagsToOrders(customerId, [OrderStatusForAfterShipping]);
