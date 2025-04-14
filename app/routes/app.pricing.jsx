@@ -239,6 +239,7 @@ export default function PricingTable() {
                   <Button
                     primary
                     fullWidth
+                    variant="primary"
                     onClick={() => handleSubscribe(plan.id)}
                     loading={
                       activePlanId === plan.id &&
